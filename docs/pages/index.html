@@ -1,0 +1,2540 @@
+<!DOCTYPE html>
+<!-- SPDX-License-Identifier: GPL-3.0-or-later -->
+<!-- Copyright (c) 2026 sScope Contributors -->
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>sScope &mdash; Open-Source RFSoC 4x2 Direct-RF Instrument Suite</title>
+  <meta name="description" content="Open-source direct-RF Spectrum Analyzer, 4-Channel Oscilloscope, and 2-Port VNA for AMD RFSoC 4x2 (xczu48dr) with 4x 4.9152 GS/s MTS RF-ADC, dual-interlocked RF-DAC, and 103.0 FPS 1080p60 SGL 2D PL display.">
+  <meta property="og:title" content="sScope — Open-Source RFSoC 4x2 Direct-RF Instrument Suite">
+  <meta property="og:description" content="4x 4.9152 GS/s MTS RF-ADC, 2x 4.9152 GS/s interlocked RF-DAC, 103.0 FPS 1080p60 SGL 2D PL display (0 DSPs), and +0.026 ns post-route Vivado 2025.2 closure.">
+  <meta property="og:image" content="https://siderix.github.io/sscope/assets/sscope_hero_dark.png">
+  <meta property="og:type" content="website">
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' fill='%23070b11'/%3E%3Crect x='5' y='19' width='3' height='8' fill='%2338bdf8'/%3E%3Crect x='10' y='11' width='3' height='16' fill='%2338bdf8'/%3E%3Crect x='15' y='5' width='3' height='22' fill='%23f0b429'/%3E%3Crect x='20' y='14' width='3' height='13' fill='%2338bdf8'/%3E%3Crect x='25' y='9' width='3' height='18' fill='%232fd67b'/%3E%3C/svg%3E">
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('sscope-theme');
+        if (saved === 'light' || saved === 'dark') {
+          document.documentElement.setAttribute('data-theme', saved);
+        }
+      } catch (e) {}
+    })();
+  </script>
+  <style>
+    :root {
+      --font-sans: 'Liberation Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      --font-mono: 'JetBrains Mono', 'DejaVu Sans Mono', 'Liberation Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+      --bg: #070a0f;
+      --bg-elev: #0c1018;
+      --bg-card: #111722;
+      --bg-card-hover: #161f2e;
+      --bg-glass: rgba(7, 10, 15, 0.86);
+      --border: rgba(255, 255, 255, 0.09);
+      --border-strong: rgba(255, 255, 255, 0.21);
+      --text: #edf2f8;
+      --text-secondary: #9aa8bc;
+      --text-muted: #6c7c93;
+
+      --gold: #f0b429;
+      --gold-dim: rgba(240, 180, 41, 0.13);
+      --gold-border: rgba(240, 180, 41, 0.38);
+
+      --cyan: #38bdf8;
+      --cyan-dim: rgba(56, 189, 248, 0.13);
+      --cyan-border: rgba(56, 189, 248, 0.38);
+
+      --emerald: #2fd67b;
+      --emerald-dim: rgba(47, 214, 123, 0.12);
+      --emerald-border: rgba(47, 214, 123, 0.36);
+
+      --magenta: #e85ca9;
+      --magenta-dim: rgba(232, 92, 169, 0.13);
+      --magenta-border: rgba(232, 92, 169, 0.38);
+
+      --frame-shadow: 0 28px 80px -24px rgba(0, 0, 0, 0.88), 0 0 0 1px rgba(255, 255, 255, 0.07);
+      --grid-line: rgba(56, 189, 248, 0.035);
+      --max-w: 1200px;
+    }
+
+    [data-theme="light"] {
+      --bg: #f3f5f8;
+      --bg-elev: #ffffff;
+      --bg-card: #f8fafc;
+      --bg-card-hover: #eef2f6;
+      --bg-glass: rgba(243, 245, 248, 0.90);
+      --border: rgba(15, 23, 42, 0.11);
+      --border-strong: rgba(15, 23, 42, 0.25);
+      --text: #0f172a;
+      --text-secondary: #3b4a5e;
+      --text-muted: #5d6c80;
+
+      --gold: #b4690e;
+      --gold-dim: rgba(180, 105, 14, 0.09);
+      --gold-border: rgba(180, 105, 14, 0.34);
+
+      --cyan: #0369a1;
+      --cyan-dim: rgba(3, 105, 161, 0.09);
+      --cyan-border: rgba(3, 105, 161, 0.32);
+
+      --emerald: #0f7a49;
+      --emerald-dim: rgba(15, 122, 73, 0.09);
+      --emerald-border: rgba(15, 122, 73, 0.32);
+
+      --magenta: #b82274;
+      --magenta-dim: rgba(184, 34, 116, 0.09);
+      --magenta-border: rgba(184, 34, 116, 0.32);
+
+      --frame-shadow: 0 24px 60px -24px rgba(15, 23, 42, 0.20), 0 0 0 1px rgba(15, 23, 42, 0.10);
+      --grid-line: rgba(15, 23, 42, 0.03);
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      border-radius: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      margin: 0;
+      font-family: var(--font-sans);
+      background-color: var(--bg);
+      color: var(--text);
+      line-height: 1.58;
+      font-size: 15px;
+      overflow-x: hidden;
+      background-image:
+        linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px),
+        radial-gradient(ellipse 72% 38% at 50% -6%, rgba(56, 189, 248, 0.085), transparent 64%),
+        radial-gradient(ellipse 48% 30% at 88% 4%, rgba(240, 180, 41, 0.065), transparent 58%);
+      background-size: 48px 48px, 48px 48px, 100% 100%, 100% 100%;
+    }
+
+    [data-theme="light"] body {
+      background-image:
+        linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+        linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px),
+        radial-gradient(ellipse 72% 38% at 50% -6%, rgba(3, 105, 161, 0.055), transparent 64%),
+        radial-gradient(ellipse 48% 30% at 88% 4%, rgba(180, 105, 14, 0.045), transparent 58%);
+      background-size: 48px 48px, 48px 48px, 100% 100%, 100% 100%;
+    }
+
+    a {
+      color: var(--cyan);
+      text-decoration: none;
+      transition: color 0.16s ease, opacity 0.16s ease;
+    }
+    a:hover {
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+    code, .mono {
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+    }
+    p code, li code, td code {
+      font-size: 0.9em;
+      color: var(--text);
+    }
+    img { display: block; max-width: 100%; }
+    picture { display: contents; }
+    button { font-family: inherit; cursor: pointer; }
+
+    .container {
+      width: 100%;
+      max-width: var(--max-w);
+      margin: 0 auto;
+      padding: 0 24px;
+    }
+
+    /* Sticky Topbar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: var(--bg-glass);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+      border-bottom: 1px solid var(--border);
+    }
+    .topbar-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: 58px;
+      gap: 16px;
+    }
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--text);
+      font-weight: 700;
+      font-size: 16px;
+      letter-spacing: -0.02em;
+      text-decoration: none;
+      flex-shrink: 0;
+    }
+    .brand:hover { text-decoration: none; opacity: 0.92; }
+    .brand-mark {
+      width: 24px;
+      height: 24px;
+      display: grid;
+      place-items: center;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-card);
+    }
+    .brand-sub {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      padding-left: 10px;
+      border-left: 1px solid var(--border);
+    }
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 22px;
+      font-size: 13.5px;
+    }
+    .nav-links a {
+      color: var(--text-secondary);
+      font-weight: 500;
+    }
+    .nav-links a:hover {
+      color: var(--text);
+      text-decoration: none;
+    }
+    .nav-actions {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .rx-indicator {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 32px;
+      padding: 0 10px;
+      border: 1px solid var(--emerald-border);
+      background: var(--emerald-dim);
+      color: var(--emerald);
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      font-weight: 600;
+      letter-spacing: 0.07em;
+      text-transform: uppercase;
+    }
+    .rx-sq {
+      width: 6px;
+      height: 6px;
+      background: var(--emerald);
+    }
+    .icon-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      height: 32px;
+      padding: 0 11px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 12.5px;
+      font-weight: 500;
+      transition: border-color 0.16s ease, color 0.16s ease, background 0.16s ease;
+    }
+    .icon-btn:hover {
+      border-color: var(--border-strong);
+      color: var(--text);
+      background: var(--bg-card);
+      text-decoration: none;
+    }
+    .theme-btn {
+      width: 32px;
+      padding: 0;
+      justify-content: center;
+    }
+
+    /* Hero */
+    .hero {
+      padding: 36px 0 24px;
+    }
+    .hero-head {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+      gap: 28px;
+      align-items: end;
+      margin-bottom: 24px;
+    }
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      color: var(--cyan);
+      margin-bottom: 12px;
+    }
+    .eyebrow-sq {
+      width: 7px;
+      height: 7px;
+      background: var(--gold);
+      box-shadow: 0 0 10px var(--gold);
+      flex-shrink: 0;
+    }
+    h1 {
+      margin: 0;
+      font-weight: 700;
+      font-size: clamp(2.15rem, 3.85vw, 3.25rem);
+      line-height: 1.08;
+      letter-spacing: -0.03em;
+      color: var(--text);
+    }
+    h1 .accent {
+      color: var(--cyan);
+    }
+    .hero-copy {
+      margin: 0 0 16px;
+      color: var(--text-secondary);
+      font-size: 14.8px;
+      line-height: 1.62;
+    }
+    .hero-ctas {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      height: 38px;
+      padding: 0 15px;
+      font-size: 13px;
+      font-weight: 600;
+      letter-spacing: 0.01em;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text);
+      text-decoration: none;
+      transition: border-color 0.16s ease, background 0.16s ease, color 0.16s ease;
+    }
+    .btn:hover {
+      border-color: var(--border-strong);
+      background: var(--bg-card-hover);
+      text-decoration: none;
+    }
+    .btn-primary {
+      background: var(--cyan-dim);
+      border-color: var(--cyan-border);
+      color: var(--cyan);
+    }
+    .btn-primary:hover {
+      background: rgba(56, 189, 248, 0.22);
+      border-color: var(--cyan);
+    }
+    [data-theme="light"] .btn-primary {
+      background: #0f172a;
+      border-color: #0f172a;
+      color: #ffffff;
+    }
+    [data-theme="light"] .btn-primary:hover {
+      background: #1e293b;
+    }
+
+    /* Hardware Instrument Stage */
+    .stage-wrap {
+      position: relative;
+      padding: 12px;
+      border: 1px solid var(--border);
+      background: var(--bg-elev);
+      box-shadow: var(--frame-shadow);
+    }
+    .stage-wrap::before,
+    .stage-wrap::after {
+      content: "";
+      position: absolute;
+      width: 14px;
+      height: 14px;
+      pointer-events: none;
+      border-style: solid;
+    }
+    .stage-wrap::before {
+      top: -1px;
+      left: -1px;
+      border-width: 2px 0 0 2px;
+      border-color: var(--gold);
+    }
+    .stage-wrap::after {
+      bottom: -1px;
+      right: -1px;
+      border-width: 0 2px 2px 0;
+      border-color: var(--cyan);
+    }
+
+    .stage-viewport {
+      position: relative;
+      width: 100%;
+      aspect-ratio: 16 / 9;
+      overflow: hidden;
+      background: #04070c;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      cursor: zoom-in;
+    }
+    .stage-img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      transition: opacity 0.2s ease;
+    }
+    .stage-topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 0 2px 10px;
+      margin-bottom: 10px;
+      border-bottom: 1px solid var(--border);
+    }
+    .hud-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      min-width: 0;
+      color: var(--text);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      letter-spacing: 0.02em;
+    }
+    #stageBadgeText {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .hud-dot {
+      width: 7px;
+      height: 7px;
+      background: var(--emerald);
+      flex-shrink: 0;
+    }
+    .zoom-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 28px;
+      padding: 0 10px;
+      flex-shrink: 0;
+      white-space: nowrap;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-card);
+      color: var(--text);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      cursor: pointer;
+      transition: border-color 0.16s ease, background 0.16s ease, color 0.16s ease;
+    }
+    .zoom-btn:hover {
+      border-color: var(--cyan);
+      color: var(--cyan);
+      background: var(--bg-card-hover);
+    }
+
+    .stage-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 2px;
+      border-bottom: 1px solid var(--border);
+    }
+    .mode-tabs {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .mode-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      padding: 7px 12px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text-secondary);
+      font-size: 12.5px;
+      font-weight: 600;
+      transition: border-color 0.16s ease, color 0.16s ease, background 0.16s ease;
+    }
+    .mode-btn:hover {
+      color: var(--text);
+      border-color: var(--border-strong);
+    }
+    .mode-btn .m-swatch {
+      width: 7px;
+      height: 7px;
+      background: var(--text-muted);
+      flex-shrink: 0;
+    }
+    .mode-btn.m-gold .m-swatch { background: var(--gold); }
+    .mode-btn.m-cyan .m-swatch { background: var(--cyan); }
+    .mode-btn.m-magenta .m-swatch { background: var(--magenta); }
+
+    .mode-btn.m-gold[aria-pressed="true"] {
+      background: var(--gold-dim);
+      border-color: var(--gold-border);
+      color: var(--gold);
+    }
+    .mode-btn.m-cyan[aria-pressed="true"] {
+      background: var(--cyan-dim);
+      border-color: var(--cyan-border);
+      color: var(--cyan);
+    }
+    .mode-btn.m-magenta[aria-pressed="true"] {
+      background: var(--magenta-dim);
+      border-color: var(--magenta-border);
+      color: var(--magenta);
+    }
+
+    .stage-hint {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    .telemetry-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 14px;
+      padding: 12px 2px 2px;
+    }
+    .tele-cell {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      min-width: 0;
+    }
+    .tele-label {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+    .tele-val {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+      overflow-wrap: anywhere;
+    }
+
+    /* Headline Hardware Metrics Strip */
+    .metric-ribbon {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      margin-top: 22px;
+      border: 1px solid var(--border);
+      background: var(--bg-elev);
+    }
+    .metric-item {
+      padding: 16px 18px;
+      border-right: 1px solid var(--border);
+      border-top: 2px solid transparent;
+    }
+    .metric-item:last-child { border-right: none; }
+    .metric-item.top-gold { border-top-color: var(--gold); }
+    .metric-item.top-emerald { border-top-color: var(--emerald); }
+    .metric-item.top-cyan { border-top-color: var(--cyan); }
+    .metric-item.top-magenta { border-top-color: var(--magenta); }
+    .metric-kicker {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      margin-bottom: 5px;
+    }
+    .metric-num {
+      font-family: var(--font-mono);
+      font-size: 1.24rem;
+      font-weight: 600;
+      letter-spacing: -0.02em;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+      line-height: 1.2;
+    }
+    .metric-num .c-gold { color: var(--gold); }
+    .metric-num .c-cyan { color: var(--cyan); }
+    .metric-num .c-emerald { color: var(--emerald); }
+    .metric-desc {
+      margin-top: 6px;
+      font-size: 12px;
+      color: var(--text-secondary);
+      line-height: 1.45;
+    }
+
+    /* Sections */
+    section.block {
+      padding: 68px 0 0;
+      scroll-margin-top: 64px;
+    }
+    .sec-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-end;
+      justify-content: space-between;
+      gap: 16px;
+      margin-bottom: 24px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border);
+    }
+    .sec-num {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.11em;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-bottom: 6px;
+    }
+    h2 {
+      margin: 0;
+      font-weight: 700;
+      font-size: clamp(1.5rem, 2.5vw, 2.05rem);
+      line-height: 1.16;
+      letter-spacing: -0.025em;
+    }
+    .sec-lead {
+      margin: 6px 0 0;
+      color: var(--text-secondary);
+      max-width: 720px;
+      font-size: 14.2px;
+    }
+
+    /* 4 Persistent PL Engines Grid */
+    .engine-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 18px;
+    }
+    .engine-card {
+      padding: 22px;
+      border: 1px solid var(--border);
+      border-top: 2px solid var(--border-strong);
+      background: var(--bg-elev);
+      display: flex;
+      flex-direction: column;
+      gap: 11px;
+    }
+    .engine-card.e-gold { border-top-color: var(--gold); }
+    .engine-card.e-cyan { border-top-color: var(--cyan); }
+    .engine-card.e-magenta { border-top-color: var(--magenta); }
+    .engine-card.e-emerald { border-top-color: var(--emerald); }
+
+    .engine-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+    .engine-id {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      font-weight: 600;
+      letter-spacing: 0.04em;
+      color: var(--gold);
+    }
+    .engine-card.e-cyan .engine-id { color: var(--cyan); }
+    .engine-card.e-magenta .engine-id { color: var(--magenta); }
+    .engine-card.e-emerald .engine-id { color: var(--emerald); }
+
+    .res-chip {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      padding: 3px 8px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text-secondary);
+      font-variant-numeric: tabular-nums;
+    }
+    .engine-card h3 {
+      margin: 0;
+      font-size: 1.15rem;
+      font-weight: 700;
+      letter-spacing: -0.015em;
+    }
+    .engine-card p {
+      margin: 0;
+      font-size: 13.6px;
+      color: var(--text-secondary);
+      line-height: 1.6;
+    }
+    .spec-tags {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .tag {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      padding: 2px 7px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text-secondary);
+    }
+    .engine-foot {
+      margin-top: auto;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+    .mini-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 10px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text-secondary);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      text-decoration: none;
+      transition: border-color 0.15s ease, color 0.15s ease, background 0.15s ease;
+    }
+    .mini-btn:hover {
+      border-color: var(--cyan-border);
+      color: var(--text);
+      background: var(--bg-card-hover);
+      text-decoration: none;
+    }
+
+    /* Architecture Diagram & Clock Strip */
+    .diagram-card {
+      padding: 22px;
+      border: 1px solid var(--border);
+      background: var(--bg-elev);
+      margin-bottom: 18px;
+    }
+    .diagram-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .diagram-head h3 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+    }
+    .diagram-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-secondary);
+    }
+    .leg-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .leg-swatch {
+      width: 10px;
+      height: 10px;
+    }
+    .diagram-svg-wrap {
+      width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+    .arch-svg {
+      width: 100%;
+      min-width: 820px;
+      height: auto;
+      display: block;
+    }
+
+    .clock-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      margin-top: 16px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+    }
+    .clock-cell {
+      padding: 12px 14px;
+      border-right: 1px solid var(--border);
+    }
+    .clock-cell:last-child { border-right: none; }
+    .clock-name {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      color: var(--cyan);
+    }
+    .clock-freq {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+      margin-top: 2px;
+    }
+    .clock-meta {
+      font-size: 11.8px;
+      color: var(--text-secondary);
+      margin-top: 3px;
+    }
+
+    /* Dual TX Safety Interlock Panel */
+    .safety-panel {
+      border: 1px solid var(--gold-border);
+      background: var(--bg-elev);
+    }
+    .safety-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 12px 18px;
+      background: var(--gold-dim);
+      border-bottom: 1px solid var(--gold-border);
+    }
+    .safety-title {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      font-weight: 700;
+      font-size: 14px;
+      color: var(--gold);
+    }
+    .safety-badge {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      padding: 3px 8px;
+      border: 1px solid var(--emerald-border);
+      background: var(--emerald-dim);
+      color: var(--emerald);
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+    }
+    .safety-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+    .safety-col {
+      padding: 16px 18px;
+      border-right: 1px solid var(--border);
+    }
+    .safety-col:last-child { border-right: none; }
+    .safety-step {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--gold);
+      margin-bottom: 5px;
+    }
+    .safety-col h4 {
+      margin: 0 0 6px;
+      font-size: 13.8px;
+      font-weight: 700;
+    }
+    .safety-col p {
+      margin: 0;
+      font-size: 13px;
+      color: var(--text-secondary);
+      line-height: 1.55;
+    }
+
+    /* Sign-Off Summary Ribbon & Tables */
+    .signoff-ribbon {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      border: 1px solid var(--border);
+      background: var(--bg-elev);
+      margin-bottom: 20px;
+    }
+    .so-cell {
+      padding: 16px 18px;
+      border-right: 1px solid var(--border);
+    }
+    .so-cell:last-child { border-right: none; }
+    .so-lbl {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+    .so-val {
+      font-family: var(--font-mono);
+      font-size: 1.2rem;
+      font-weight: 600;
+      color: var(--emerald);
+      margin-top: 4px;
+    }
+    .so-sub {
+      font-size: 12px;
+      color: var(--text-secondary);
+      margin-top: 4px;
+      line-height: 1.45;
+    }
+
+    .table-card {
+      border: 1px solid var(--border);
+      background: var(--bg-elev);
+      overflow: hidden;
+      margin-bottom: 20px;
+    }
+    .table-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 15px 18px;
+      border-bottom: 1px solid var(--border);
+    }
+    .table-head h3 {
+      margin: 0;
+      font-size: 14.8px;
+      font-weight: 700;
+    }
+    .table-sub {
+      font-size: 12.5px;
+      color: var(--text-secondary);
+      margin-top: 2px;
+    }
+    .status-chip {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      padding: 4px 9px;
+      background: var(--emerald-dim);
+      color: var(--emerald);
+      border: 1px solid var(--emerald-border);
+      white-space: nowrap;
+    }
+
+    .util-bars {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 14px;
+      padding: 14px 18px;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg-card);
+    }
+    .ubar-item {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .ubar-top {
+      display: flex;
+      justify-content: space-between;
+      font-family: var(--font-mono);
+      font-size: 11px;
+    }
+    .ubar-top span { color: var(--text-muted); }
+    .ubar-top strong { color: var(--text); font-weight: 600; }
+    .bar-track {
+      height: 6px;
+      background: var(--border);
+      overflow: hidden;
+    }
+    .bar-fill {
+      height: 100%;
+      background: var(--cyan);
+    }
+    .bar-fill.gold { background: var(--gold); }
+    .bar-fill.emerald { background: var(--emerald); }
+
+    .table-scroll {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13px;
+    }
+    th, td {
+      padding: 10px 16px;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      vertical-align: middle;
+    }
+    tbody tr:last-child td { border-bottom: none; }
+    tbody tr:hover { background: var(--bg-card); }
+    tr.total-row {
+      background: var(--bg-card);
+      font-weight: 700;
+    }
+    tr.total-row td {
+      border-top: 1px solid var(--border-strong);
+      color: var(--text);
+    }
+    th {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+      font-weight: 600;
+      background: var(--bg-card);
+      white-space: nowrap;
+    }
+    td.num, th.num {
+      text-align: right;
+      font-family: var(--font-mono);
+      font-variant-numeric: tabular-nums;
+      white-space: nowrap;
+    }
+    .pass-pill {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      padding: 2px 7px;
+      border: 1px solid var(--emerald-border);
+      background: var(--emerald-dim);
+      color: var(--emerald);
+      white-space: nowrap;
+    }
+
+    .scope-note {
+      padding: 15px 18px;
+      border: 1px solid var(--border);
+      border-left: 3px solid var(--cyan);
+      background: var(--bg-elev);
+      font-size: 13px;
+      color: var(--text-secondary);
+      line-height: 1.62;
+    }
+    .scope-note strong { color: var(--text); }
+
+    /* Quick Start & Hardware Notes */
+    .dp-callout {
+      display: flex;
+      align-items: flex-start;
+      gap: 14px;
+      padding: 15px 18px;
+      border: 1px solid var(--gold-border);
+      background: var(--gold-dim);
+      margin-bottom: 20px;
+      font-size: 13.4px;
+      color: var(--text);
+      line-height: 1.58;
+    }
+    .dp-callout svg {
+      flex-shrink: 0;
+      margin-top: 2px;
+      color: var(--gold);
+    }
+    .dp-callout strong { color: var(--gold); }
+
+    .deploy-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 18px;
+      margin-bottom: 20px;
+    }
+    .deploy-card {
+      padding: 20px;
+      border: 1px solid var(--border);
+      background: var(--bg-elev);
+      display: flex;
+      flex-direction: column;
+      gap: 9px;
+    }
+    .deploy-kicker {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--cyan);
+    }
+    .deploy-kicker.gold { color: var(--gold); }
+    .deploy-kicker.emerald { color: var(--emerald); }
+    .deploy-card h3 {
+      margin: 0;
+      font-size: 15px;
+      font-weight: 700;
+    }
+    .deploy-card p {
+      margin: 0;
+      font-size: 13px;
+      color: var(--text-secondary);
+      line-height: 1.58;
+    }
+    .deploy-foot {
+      margin-top: auto;
+      padding-top: 12px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--text-muted);
+    }
+
+    /* Code Tabs */
+    .code-card {
+      border: 1px solid var(--border);
+      background: var(--bg-elev);
+      overflow: hidden;
+    }
+    .code-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      background: var(--bg-card);
+    }
+    .tab-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .tab-btn {
+      padding: 6px 11px;
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--text-secondary);
+      font-size: 12px;
+      font-weight: 600;
+      transition: all 0.15s ease;
+    }
+    .tab-btn:hover {
+      color: var(--text);
+      border-color: var(--border-strong);
+    }
+    .tab-btn.active {
+      background: var(--cyan-dim);
+      border-color: var(--cyan-border);
+      color: var(--cyan);
+    }
+    .code-pre {
+      margin: 0;
+      padding: 18px 20px;
+      overflow-x: auto;
+      font-family: var(--font-mono);
+      font-size: 12.4px;
+      line-height: 1.65;
+      color: var(--text);
+    }
+    .code-pre code {
+      padding: 0;
+      border: none;
+      background: transparent;
+      font-size: inherit;
+    }
+    .code-pane { display: none; }
+    .code-pane.active { display: block; }
+
+    /* Footer */
+    footer {
+      margin-top: 76px;
+      border-top: 1px solid var(--border);
+      padding: 40px 0 44px;
+      background: var(--bg-elev);
+    }
+    .footer-grid {
+      display: grid;
+      grid-template-columns: minmax(0, 1.4fr) minmax(0, 0.9fr) minmax(0, 0.7fr);
+      gap: 28px;
+    }
+    footer h4 {
+      margin: 0 0 10px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      color: var(--text-muted);
+    }
+    footer p {
+      margin: 0 0 10px;
+      font-size: 13px;
+      color: var(--text-secondary);
+      line-height: 1.6;
+    }
+    .footer-links {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      font-size: 13px;
+    }
+    .footer-links a { color: var(--text-secondary); }
+    .footer-links a:hover { color: var(--text); }
+    .footer-bottom {
+      margin-top: 26px;
+      padding-top: 16px;
+      border-top: 1px solid var(--border);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 12px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      color: var(--text-muted);
+    }
+
+    /* Full-Screen Lightbox */
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(4, 7, 12, 0.93);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+    }
+    .lightbox.open { display: flex; }
+    .lb-dialog {
+      width: 100%;
+      max-width: 1160px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .lb-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      color: #edf2f8;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      gap: 10px;
+    }
+    .lb-controls {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    .lb-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      height: 33px;
+      padding: 0 12px;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: rgba(255, 255, 255, 0.06);
+      color: #edf2f8;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      text-decoration: none;
+    }
+    .lb-btn:hover {
+      background: rgba(255, 255, 255, 0.14);
+      border-color: var(--gold);
+      color: #ffffff;
+      text-decoration: none;
+    }
+    .lb-btn.lossless {
+      border-color: rgba(56, 189, 248, 0.45);
+      color: #7dd3fc;
+    }
+    .lb-btn.lossless:hover {
+      border-color: #38bdf8;
+      color: #ffffff;
+    }
+    .lb-frame {
+      border: 1px solid rgba(255, 255, 255, 0.16);
+      background: #000000;
+      overflow: hidden;
+    }
+    .lb-frame img {
+      width: 100%;
+      max-height: 73vh;
+      object-fit: contain;
+      margin: 0 auto;
+    }
+    .lb-meta {
+      display: grid;
+      grid-template-columns: minmax(0, 1.4fr) repeat(3, minmax(0, 0.7fr));
+      gap: 14px;
+      padding: 13px 16px;
+      background: rgba(12, 16, 24, 0.94);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      color: #edf2f8;
+    }
+    .lb-meta-title {
+      font-weight: 700;
+      font-size: 14px;
+      margin-bottom: 3px;
+    }
+    .lb-meta-desc {
+      font-size: 12.5px;
+      color: #9aa8bc;
+      line-height: 1.48;
+    }
+    .lb-kv span {
+      display: block;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #78889f;
+    }
+    .lb-kv strong {
+      font-family: var(--font-mono);
+      font-size: 11.8px;
+      font-weight: 500;
+      color: #edf2f8;
+    }
+
+    /* Responsive Breakpoints */
+    @media (max-width: 1040px) {
+      .hero-head,
+      .engine-grid,
+      .safety-grid,
+      .deploy-grid,
+      .footer-grid {
+        grid-template-columns: 1fr;
+      }
+      .metric-ribbon {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .metric-item {
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+      }
+      .metric-item:nth-child(odd) {
+        border-right: 1px solid var(--border);
+      }
+      .metric-item:last-child {
+        grid-column: span 2;
+        border-right: none;
+        border-bottom: none;
+      }
+      .telemetry-strip,
+      .clock-strip,
+      .signoff-ribbon {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .clock-cell:nth-child(2),
+      .so-cell:nth-child(2) { border-right: none; }
+      .clock-cell:nth-child(1),
+      .clock-cell:nth-child(2),
+      .so-cell:nth-child(1),
+      .so-cell:nth-child(2) { border-bottom: 1px solid var(--border); }
+      .safety-col {
+        border-right: none;
+        border-bottom: 1px solid var(--border);
+      }
+      .safety-col:last-child { border-bottom: none; }
+      .util-bars { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .lb-meta { grid-template-columns: 1fr 1fr; }
+    }
+
+    @media (max-width: 720px) {
+      .nav-links, .brand-sub, .rx-indicator { display: none; }
+      .container { padding: 0 16px; }
+      .hero { padding: 24px 0 18px; }
+      section.block { padding: 48px 0 0; }
+      .stage-wrap { padding: 8px; }
+      .stage-topbar { padding: 0 0 8px; margin-bottom: 8px; gap: 8px; }
+      .hud-tag { font-size: 10.5px; }
+      .zoom-btn { font-size: 10.5px; padding: 0 8px; height: 26px; }
+      .mode-tabs { width: 100%; }
+      .mode-btn { width: 100%; justify-content: flex-start; font-size: 12px; }
+      .metric-ribbon,
+      .telemetry-strip,
+      .clock-strip,
+      .signoff-ribbon {
+        grid-template-columns: 1fr;
+      }
+      .metric-item,
+      .clock-cell,
+      .so-cell {
+        border-right: none !important;
+        border-bottom: 1px solid var(--border);
+      }
+      .metric-item:last-child {
+        grid-column: span 1;
+        border-bottom: none;
+      }
+      .clock-cell:last-child,
+      .so-cell:last-child { border-bottom: none; }
+      .util-bars { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .lb-meta { grid-template-columns: 1fr; }
+      .lb-top { flex-wrap: wrap; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a class="brand" href="#top" aria-label="sScope Home">
+        <span class="brand-mark" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+            <rect x="1" y="9" width="2" height="6" fill="var(--cyan)"/>
+            <rect x="4" y="5" width="2" height="10" fill="var(--cyan)"/>
+            <rect x="7" y="1" width="2" height="14" fill="var(--gold)"/>
+            <rect x="10" y="7" width="2" height="8" fill="var(--cyan)"/>
+            <rect x="13" y="4" width="2" height="11" fill="var(--emerald)"/>
+          </svg>
+        </span>
+        <span>sScope</span>
+        <span class="brand-sub">RFSoC 4x2 &middot; 4.9152 GS/s</span>
+      </a>
+
+      <nav class="nav-links" aria-label="Primary">
+        <a href="#stage">Modes</a>
+        <a href="#engines">PL Engines</a>
+        <a href="#architecture">Architecture</a>
+        <a href="#signoff">Sign-Off</a>
+        <a href="#quickstart">Quick Start</a>
+      </nav>
+
+      <div class="nav-actions">
+        <span class="rx-indicator" title="Dual hardware TX safety interlock defaults both RF-DACs to hard digital zero">
+          <span class="rx-sq" aria-hidden="true"></span>
+          <span>RX Default</span>
+        </span>
+        <a class="icon-btn" href="https://github.com/siderix/sscope" target="_blank" rel="noopener">
+          <svg width="14" height="14" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+            <path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27.68 0 1.36.09 2 .27 1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/>
+          </svg>
+          <span>GitHub</span>
+        </a>
+        <button class="icon-btn theme-btn" id="themeToggle" type="button" aria-label="Toggle dark and light theme" title="Toggle dark/light theme">
+          <svg id="iconSun" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square">
+            <circle cx="12" cy="12" r="4.5"/><path d="M12 2.5v2M12 19.5v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2.5 12h2M19.5 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41"/>
+          </svg>
+          <svg id="iconMoon" width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="square" style="display:none">
+            <path d="M21 12.79A9 9 0 1111.21 3 7 7 0 0021 12.79z"/>
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main id="top">
+    <!-- Hero & 3-Mode Hardware Render Switcher -->
+    <section class="hero" id="stage">
+      <div class="container">
+        <div class="hero-head">
+          <div>
+            <div class="eyebrow">
+              <span class="eyebrow-sq" aria-hidden="true"></span>
+              <span>AMD RFSoC 4x2 (xczu48dr) &middot; Vivado 2025.2 Post-Route Signed-Off</span>
+            </div>
+            <h1>sScope: Open-Source Direct-RF <span class="accent">Instrument Suite</span></h1>
+          </div>
+          <div>
+            <p class="hero-copy">
+              Real-time <strong>Spectrum Analyzer</strong>, <strong>4-Channel Oscilloscope</strong>, and
+              <strong>2-Port Vector Network Analyzer</strong> compiled with
+              <a href="https://siderix.io" target="_blank" rel="noopener">Siderix</a> into four persistent FPGA
+              programmable-logic engines, paired with a <strong>103.0 FPS 1080p60 SGL 2D</strong> hardware display
+              pipeline (<code>0%</code> ARM pixel rendering) and a dual hardware TX safety interlock.
+            </p>
+            <div class="hero-ctas">
+              <a class="btn btn-primary" href="#engines">4 PL Engines</a>
+              <a class="btn" href="https://github.com/siderix/sscope/releases" target="_blank" rel="noopener">Prebuilt Bitstream</a>
+              <a class="btn" href="#quickstart">Quick Start</a>
+            </div>
+          </div>
+        </div>
+
+        <div class="stage-wrap">
+          <div class="stage-topbar">
+            <div class="hud-tag" id="stageBadge">
+              <span class="hud-dot" aria-hidden="true"></span>
+              <span id="stageBadgeText">(a) Real-Time Spectrum + PL Waterfall + DPX &middot; Live RFSoC 4x2 Capture</span>
+            </div>
+            <button class="zoom-btn" id="stageZoomBtn" type="button" aria-label="Zoom 1920x1080 render">
+              <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <path d="M15 3h6v6M9 21H3v-6M21 3l-7 7M3 21l7-7"/>
+              </svg>
+              <span>Zoom 1080p</span>
+            </button>
+          </div>
+          <div class="stage-viewport" id="stageViewport" role="button" tabindex="0" aria-label="Open full-resolution 1920x1080 hardware render lightbox">
+            <picture>
+              <source id="stageSrcWebp" srcset="assets/dp_spectrum_wf.webp" type="image/webp">
+              <img id="stageImg" class="stage-img" src="assets/dp_spectrum_wf.png" alt="sScope 1920x1080 PL-rendered Real-Time Spectrum Analyzer with Waterfall and DPX from live RFSoC 4x2 capture">
+            </picture>
+          </div>
+
+          <div class="stage-controls">
+            <div class="mode-tabs" role="group" aria-label="Hardware render mode selector">
+              <button class="mode-btn m-gold" type="button" data-mode="0" aria-pressed="true">
+                <span class="m-swatch" aria-hidden="true"></span>
+                <span>(a) Real-Time Spectrum + PL Waterfall + DPX</span>
+              </button>
+              <button class="mode-btn m-cyan" type="button" data-mode="1" aria-pressed="false">
+                <span class="m-swatch" aria-hidden="true"></span>
+                <span>(b) 4-Ch Oscilloscope + Envelope + DPO</span>
+              </button>
+              <button class="mode-btn m-magenta" type="button" data-mode="2" aria-pressed="false">
+                <span class="m-swatch" aria-hidden="true"></span>
+                <span>(c) 2-Port VNA Mag &amp; Phase</span>
+              </button>
+            </div>
+            <span class="stage-hint">Click capture to zoom &middot; Keys 1&ndash;3</span>
+          </div>
+
+          <div class="telemetry-strip">
+            <div class="tele-cell">
+              <span class="tele-label">Active PL Engines</span>
+              <span class="tele-val" id="teleEngine">sscope_spec_pl + sscope_display_pl</span>
+            </div>
+            <div class="tele-cell">
+              <span class="tele-label">Acquisition / Signal</span>
+              <span class="tele-val" id="teleSignal">4.9152 GS/s Live RX &middot; 16K SDF FFT (8,193 bins)</span>
+            </div>
+            <div class="tele-cell">
+              <span class="tele-label">SGL 2D Hardware Render</span>
+              <span class="tele-val" id="teleRender">1920&times;1080 RGB565 &middot; 9.71 ms (103.0 FPS) &middot; 0 DSP</span>
+            </div>
+            <div class="tele-cell">
+              <span class="tele-label">XSim L3 Verification</span>
+              <span class="tele-val" id="teleVerify">Bit-Exact &middot; 0 / 6,220,800 px diffs &middot; 4-bit TT UI</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Headline Hardware Metrics Strip -->
+        <div class="metric-ribbon">
+          <div class="metric-item top-gold">
+            <div class="metric-kicker">MTS RF-ADC Capture</div>
+            <div class="metric-num"><span class="c-gold">4 &times; 4.9152</span> GS/s</div>
+            <div class="metric-desc">Multi-Tile Synchronized <code>ADC A&ndash;D</code> at <code>409.6 MHz</code> (<code>12</code> samp/beat, zero backpressure).</div>
+          </div>
+          <div class="metric-item top-emerald">
+            <div class="metric-kicker">Interlocked RF-DAC</div>
+            <div class="metric-num"><span class="c-emerald">2 &times; 4.9152</span> GS/s</div>
+            <div class="metric-desc"><code>307.2 MHz</code> stepped-CW stimulus locked at hard digital zero by two hardware gates.</div>
+          </div>
+          <div class="metric-item top-cyan">
+            <div class="metric-kicker">SGL 2D PL Display</div>
+            <div class="metric-num"><span class="c-cyan">103.0</span> FPS</div>
+            <div class="metric-desc"><code>1080p60</code> RGB565 (<code>9.71 ms</code>, <code>II=1</code>, <strong><code>0</code> DSPs</strong>, <code>4</code>-bit TT fonts, <code>0%</code> ARM render).</div>
+          </div>
+          <div class="metric-item top-emerald">
+            <div class="metric-kicker">Post-Route WNS</div>
+            <div class="metric-num"><span class="c-emerald">+0.026</span> ns</div>
+            <div class="metric-desc">Vivado 2025.2 closed across <code>240 MHz</code> PL, <code>409.6 MHz</code> ADC, <code>307.2 MHz</code> DAC (<code>0</code> failing).</div>
+          </div>
+          <div class="metric-item top-magenta">
+            <div class="metric-kicker">xczu48dr LUTs / BRAM</div>
+            <div class="metric-num">26.48% / 18.47%</div>
+            <div class="metric-desc"><code>112,627</code> LUTs &middot; <code>199.5</code> BRAM tiles &middot; <code>218</code> DSP48E2 (<code>5.10%</code>) &middot; <code>0</code> URAM.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 01. Core Instrument Modules & SGL 2D PL Display -->
+    <section class="block" id="engines">
+      <div class="container">
+        <div class="sec-head">
+          <div>
+            <div class="sec-num">01 / Core Instrument Modules</div>
+            <h2>Four Persistent Programmable-Logic Engines</h2>
+            <p class="sec-lead">
+              All wideband acquisition DSP and full-HD benchtop UI rasterization run inside four co-resident Verilog
+              PL engines clocked at <code>240.0 MHz</code>, keeping the ARM Cortex-A53 focused on scene diffing,
+              USB <code>evdev</code> input, DRM page flips, and offline calibration.
+            </p>
+          </div>
+        </div>
+
+        <div class="engine-grid">
+          <!-- Spectrum -->
+          <article class="engine-card e-gold">
+            <div class="engine-top">
+              <span class="engine-id">01 &middot; sscope_spec_pl</span>
+              <span class="res-chip">30,459 LUT &middot; 101.5 BRAM &middot; 193 DSP</span>
+            </div>
+            <h3>Real-Time Spectrum Analyzer &amp; DPX</h3>
+            <p>
+              Streaming 16K-point real-as-8K-complex Radix-2 SDF FFT (<code>8,193</code> bins across the
+              <code>2.4576 GHz</code> Nyquist span at <code>4.9152 GS/s</code>) with 5 selectable window functions
+              (Hann, Blackman-Harris, Flat-Top, Kaiser, Rectangular), Q11.4 log-magnitude conversion, composable
+              <code>1,536</code>-column Live / Max Hold / Min Hold / Avg / Frozen Ref layers, top-4 hardware peak
+              search, <code>256&times;128</code> 2D DPX hit-density histogram, Nyquist-zone unfolding
+              (<code>NZ1&ndash;NZ4+</code>), SFDR, OBW 99%, and noise-floor readouts.
+            </p>
+            <div class="spec-tags">
+              <span class="tag">16K SDF FFT</span>
+              <span class="tag">2.4576 GHz Span</span>
+              <span class="tag">256&times;128 DPX</span>
+              <span class="tag">5 Windows</span>
+              <span class="tag">NZ1&ndash;NZ4+</span>
+            </div>
+            <div class="engine-foot">
+              <span>XSim: 24,582 in beats &rarr; 17,440 words &middot; 0 err</span>
+              <button class="mini-btn" type="button" data-open-lb="0">Inspect Capture &rarr;</button>
+            </div>
+          </article>
+
+          <!-- Scope -->
+          <article class="engine-card e-cyan">
+            <div class="engine-top">
+              <span class="engine-id">02 &middot; sscope_scope_pl</span>
+              <span class="res-chip">9,250 LUT &middot; 16.0 BRAM &middot; 7 DSP</span>
+            </div>
+            <h3>4-Channel Oscilloscope &amp; DPO Phosphor</h3>
+            <p>
+              Simultaneous MTS-coherent 4-channel <code>4.9152 GS/s</code> capture (<code>ADC A&ndash;D</code>) with
+              a 16-sample/beat hardware edge trigger (Rising / Falling / Either / Free; Auto / Normal / Single;
+              programmable holdoff and horizontal position), <code>512</code>-column min/max envelope persistence,
+              hardware <code>512&times;128</code> 2D DPO phosphor intensity histogram, single-pass hardware
+              measurements (<code>Vpp</code>, <code>Vrms</code>, <code>Vmin</code>/<code>Vmax</code>, frequency, duty
+              cycle), XY Lissajous view, channel math (<code>CH1&plusmn;CH2</code>, <code>CH1&times;CH2</code>), and
+              interactive <code>&Delta;t</code> / <code>&Delta;V</code> cursors.
+            </p>
+            <div class="spec-tags">
+              <span class="tag">4-Ch MTS Coherent</span>
+              <span class="tag">16-Samp/Beat Trig</span>
+              <span class="tag">512&times;128 DPO</span>
+              <span class="tag">Envelope + Math</span>
+              <span class="tag">XY + Cursors</span>
+            </div>
+            <div class="engine-foot">
+              <span>XSim: 18,456 out words &middot; +BP=0/1 &middot; 0 err</span>
+              <button class="mini-btn" type="button" data-open-lb="1">Inspect Capture &rarr;</button>
+            </div>
+          </article>
+
+          <!-- VNA -->
+          <article class="engine-card e-magenta">
+            <div class="engine-top">
+              <span class="engine-id">03 &middot; sscope_vna_pl</span>
+              <span class="res-chip">11,324 LUT &middot; 0 BRAM &middot; 18 DSP</span>
+            </div>
+            <h3>2-Port Vector Network Analyzer (VNA)</h3>
+            <p>
+              Hardware stepped-CW CORDIC DDS stimulus and 4-channel coherent I/Q correlator
+              (<code>a1, b1, a2, b2</code> at <code>204.80 MS/s = 4.9152 GS/s / 24</code>, coherent baseband
+              <code>0.1&ndash;100.35 MHz</code>) with per-channel ADC clip flags, single-port TX excitation gated by
+              hardware interlock #2, full 2-port <code>S11</code> / <code>S21</code> / <code>S12</code> /
+              <code>S22</code> magnitude &amp; phase rendering, Touchstone <code>.s2p</code> export, and offline
+              12-term SOLT calibration via <code>scikit-rf</code>.
+            </p>
+            <div class="spec-tags">
+              <span class="tag">CORDIC DDS</span>
+              <span class="tag">4-Ch I/Q Correlator</span>
+              <span class="tag">0.1&ndash;100.35 MHz</span>
+              <span class="tag">Touchstone .s2p</span>
+              <span class="tag">12-Term SOLT</span>
+            </div>
+            <div class="engine-foot">
+              <span>XSim: 1,584 DAC beats &middot; 51 I/Q &middot; tx_safe=1</span>
+              <button class="mini-btn" type="button" data-open-lb="2">Inspect Capture &rarr;</button>
+            </div>
+          </article>
+
+          <!-- Display -->
+          <article class="engine-card e-emerald">
+            <div class="engine-top">
+              <span class="engine-id">04 &middot; sscope_display_pl &middot; SGL 2D</span>
+              <span class="res-chip">31,907 LUT &middot; 24.0 BRAM &middot; 0 DSP</span>
+            </div>
+            <h3>1080p60 SGL 2D Hardware Display Engine</h3>
+            <p>
+              Dedicated <code>1920&times;1080</code> RGB565 benchtop renderer built on <strong>SGL 2D</strong> from
+              <a href="https://github.com/siderix/sgl" target="_blank" rel="noopener"><code>siderix/sgl</code></a>
+              (<code>II = 1</code>, <code>2 pixels/cycle</code>, <code>9.71 ms/frame</code> = <strong><code>103.0 FPS</code></strong>
+              at <code>240 MHz</code>, <strong><code>0</code> DSP48E2</strong>). Composites pixel-exact UI cards,
+              buttons, graticules, <strong>4-bit (16-level) antialiased TrueType typography</strong> (<code>4</code>
+              styles in BRAM), 4-channel dual-layer traces/envelopes/VNA phase, colormapped DPX/DPO/XY density, an
+              internal <strong>64-row circular waterfall BRAM</strong> (zero ARM scrolling), markers, cursors, and a
+              <code>16&times;22</code> outlined mouse cursor straight to PS <code>HP2</code> DDR4 via
+              <code>axi_datamover</code>.
+            </p>
+            <div class="spec-tags">
+              <span class="tag">SGL 2D</span>
+              <span class="tag">103.0 FPS (9.71 ms)</span>
+              <span class="tag">4-Bit Antialiased TT</span>
+              <span class="tag">64-Row PL Waterfall</span>
+              <span class="tag">0% ARM Render</span>
+            </div>
+            <div class="engine-foot">
+              <span>XSim: 0 / 6,220,800 px diffs &middot; 68 S2MM commits</span>
+              <a class="mini-btn" href="https://github.com/siderix/sgl" target="_blank" rel="noopener">siderix/sgl &rarr;</a>
+            </div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- 02. Architecture & Dual Hardware TX Safety Interlock -->
+    <section class="block" id="architecture">
+      <div class="container">
+        <div class="sec-head">
+          <div>
+            <div class="sec-num">02 / SoC Architecture &amp; RF Safety</div>
+            <h2>PS-Clock-Decoupled Dataflow &amp; Dual TX Interlock</h2>
+            <p class="sec-lead">
+              An always-on <code>240.0 MHz</code> PS-derived PL clock isolates AXI-Lite control, all 5 AXI DMAs,
+              <code>axi_datamover</code>, and the 4 PL engines from LMK04828 MTS resets, while every clock crossing
+              uses <code>axis_data_fifo</code> or <code>xpm_cdc_single</code>.
+            </p>
+          </div>
+          <a class="btn" href="https://github.com/siderix/sscope/blob/main/docs/architecture.md" target="_blank" rel="noopener">Full Architecture Doc &rarr;</a>
+        </div>
+
+        <div class="diagram-card">
+          <div class="diagram-head">
+            <h3>RFSoC 4x2 (xczu48dr) Four-Clock Partitioning: RFDC MTS &rarr; 240 MHz PL Engines &rarr; PS HP0&ndash;HP2 &amp; Mini-DP</h3>
+            <div class="diagram-legend">
+              <span class="leg-item"><span class="leg-swatch" style="background: var(--gold);"></span>RF MTS Domains (409.6 / 307.2 MHz)</span>
+              <span class="leg-item"><span class="leg-swatch" style="background: var(--cyan);"></span>Always-On PL Fabric (240.0 MHz)</span>
+              <span class="leg-item"><span class="leg-swatch" style="background: var(--emerald);"></span>SGL 2D Display / PS DDR4 &amp; DPDMA</span>
+            </div>
+          </div>
+
+          <div class="diagram-svg-wrap">
+            <svg class="arch-svg" viewBox="0 0 1160 408" fill="none" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="sScope four-clock RFSoC 4x2 architecture diagram showing 409.6 MHz RF-ADC, 307.2 MHz dual-interlocked RF-DAC, 240.0 MHz PL DSP and SGL 2D display engines, and PS DDR4 DisplayPort output">
+              <defs>
+                <marker id="arrG" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M1 1.5L8.5 5L1 8.5" stroke="var(--gold)" stroke-width="1.6" stroke-linecap="square" fill="none"/>
+                </marker>
+                <marker id="arrC" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M1 1.5L8.5 5L1 8.5" stroke="var(--cyan)" stroke-width="1.6" stroke-linecap="square" fill="none"/>
+                </marker>
+                <marker id="arrE" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M1 1.5L8.5 5L1 8.5" stroke="var(--emerald)" stroke-width="1.6" stroke-linecap="square" fill="none"/>
+                </marker>
+                <marker id="arrM" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse">
+                  <path d="M1 1.5L8.5 5L1 8.5" stroke="var(--magenta)" stroke-width="1.6" stroke-linecap="square" fill="none"/>
+                </marker>
+              </defs>
+
+              <!-- Domain 1: RF MTS Left Column -->
+              <rect x="6" y="8" width="286" height="392" fill="var(--bg-card)" stroke="var(--gold-border)" stroke-width="1"/>
+              <text x="20" y="30" fill="var(--gold)" font-family="var(--font-mono)" font-size="10.2" font-weight="600" letter-spacing="0.05em">RF MTS DOMAINS (LMK04828)</text>
+
+              <!-- ADC Box -->
+              <rect x="20" y="46" width="258" height="156" fill="var(--bg-elev)" stroke="var(--gold)" stroke-opacity="0.65" stroke-width="1.2"/>
+              <text x="32" y="68" fill="var(--text)" font-family="var(--font-sans)" font-size="13" font-weight="700">4&times; RF-ADC (4.9152 GS/s)</text>
+              <text x="32" y="85" fill="var(--gold)" font-family="var(--font-mono)" font-size="9.6">clk_adc_409m6 &middot; 409.6 MHz (+0.070 ns)</text>
+              <line x1="32" y1="95" x2="266" y2="95" stroke="var(--border)" stroke-width="1"/>
+              <text x="32" y="113" fill="var(--text-secondary)" font-family="var(--font-mono)" font-size="9.6">sscope_adc_front (tready = 1)</text>
+              <text x="32" y="129" fill="var(--text-secondary)" font-family="var(--font-mono)" font-size="9.6">Tile 0 balun invert (ADC_C/D)</text>
+              <text x="32" y="145" fill="var(--text-secondary)" font-family="var(--font-mono)" font-size="9.6">16,416-samp bursts &rarr; 4&times; FIFO</text>
+              <text x="32" y="161" fill="var(--text-secondary)" font-family="var(--font-mono)" font-size="9.6">Exact /24 VNA tap (204.80 MS/s)</text>
+              <rect x="32" y="174" width="234" height="19" fill="var(--gold-dim)" stroke="var(--gold-border)"/>
+              <text x="149" y="187" text-anchor="middle" fill="var(--gold)" font-family="var(--font-mono)" font-size="9.2">ASYNC BRAM AXIS FIFOs (CDC SAFE)</text>
+
+              <!-- DAC Box -->
+              <rect x="20" y="220" width="258" height="166" fill="var(--bg-elev)" stroke="var(--magenta)" stroke-opacity="0.7" stroke-width="1.2"/>
+              <text x="32" y="242" fill="var(--text)" font-family="var(--font-sans)" font-size="13" font-weight="700">2&times; RF-DAC (4.9152 GS/s)</text>
+              <text x="32" y="259" fill="var(--magenta)" font-family="var(--font-mono)" font-size="9.6">clk_dac_307m2 &middot; 307.2 MHz (+0.338 ns)</text>
+              <line x1="32" y1="269" x2="266" y2="269" stroke="var(--border)" stroke-width="1"/>
+              <text x="32" y="287" fill="var(--text-secondary)" font-family="var(--font-mono)" font-size="9.6">sscope_dac_tx_gate (&times;24 interp)</text>
+              <text x="32" y="303" fill="var(--text-secondary)" font-family="var(--font-mono)" font-size="9.6">DAC_A (vout20) / DAC_B (vout00)</text>
+              <rect x="32" y="317" width="234" height="56" fill="var(--gold-dim)" stroke="var(--gold-border)"/>
+              <text x="42" y="335" fill="var(--gold)" font-family="var(--font-mono)" font-size="9.6" font-weight="600">TX INTERLOCK #1 (HW ZERO)</text>
+              <text x="42" y="350" fill="var(--text)" font-family="var(--font-mono)" font-size="9.3">ctrl_gpio[31] (tx_arm = 0)</text>
+              <text x="42" y="364" fill="var(--text-secondary)" font-family="var(--font-mono)" font-size="9.2">forces both DACs to 0 on reset</text>
+
+              <!-- Domain 2: 240 MHz PL Fabric Center -->
+              <rect x="320" y="8" width="526" height="392" fill="var(--bg-card)" stroke="var(--cyan-border)" stroke-width="1"/>
+              <text x="334" y="30" fill="var(--cyan)" font-family="var(--font-mono)" font-size="10.2" font-weight="600" letter-spacing="0.05em">ALWAYS-ON PL FABRIC &mdash; clk_pl_240m (240.0 MHz, +0.026 ns WNS)</text>
+
+              <!-- Router -->
+              <rect x="334" y="46" width="136" height="202" fill="var(--bg-elev)" stroke="var(--cyan)" stroke-opacity="0.6" stroke-width="1.2"/>
+              <text x="346" y="70" fill="var(--text)" font-family="var(--font-sans)" font-size="12.5" font-weight="700">sscope_pl</text>
+              <text x="346" y="86" fill="var(--text)" font-family="var(--font-sans)" font-size="12.5" font-weight="700">_router</text>
+              <text x="346" y="106" fill="var(--text-secondary)" font-family="var(--font-mono)" font-size="9.5">4-ch burst mux</text>
+              <text x="346" y="122" fill="var(--text-secondary)" font-family="var(--font-mono)" font-size="9.5">12&rarr;16 gearbox</text>
+              <text x="346" y="138" fill="var(--text-secondary)" font-family="var(--font-mono)" font-size="9.5">64b raw packer</text>
+              <text x="346" y="154" fill="var(--text-secondary)" font-family="var(--font-mono)" font-size="9.5">ctrl_gpio status</text>
+              <rect x="344" y="172" width="116" height="64" fill="var(--cyan-dim)" stroke="var(--cyan-border)"/>
+              <text x="402" y="191" text-anchor="middle" fill="var(--cyan)" font-family="var(--font-mono)" font-size="9.5" font-weight="600">5&times; AXI DMA</text>
+              <text x="402" y="207" text-anchor="middle" fill="var(--text-secondary)" font-family="var(--font-mono)" font-size="8.9">spec / scope / vna</text>
+              <text x="402" y="222" text-anchor="middle" fill="var(--text-secondary)" font-family="var(--font-mono)" font-size="8.9">raw / disp (HP0..2)</text>
+
+              <!-- 3 RF DSP Engines -->
+              <rect x="498" y="46" width="334" height="60" fill="var(--bg-elev)" stroke="var(--gold)" stroke-opacity="0.7" stroke-width="1.2"/>
+              <text x="510" y="67" fill="var(--gold)" font-family="var(--font-mono)" font-size="10.8" font-weight="600">sscope_spec_pl</text>
+              <text x="820" y="67" text-anchor="end" fill="var(--text-muted)" font-family="var(--font-mono)" font-size="9.5">30.5K LUT &middot; 193 DSP</text>
+              <text x="510" y="86" fill="var(--text-secondary)" font-family="var(--font-mono)" font-size="9.3">16K SDF FFT &middot; 5 Win &middot; Live/Max/Avg &middot; 256&times;128 DPX</text>
+
+              <rect x="498" y="116" width="334" height="60" fill="var(--bg-elev)" stroke="var(--cyan)" stroke-opacity="0.7" stroke-width="1.2"/>
+              <text x="510" y="137" fill="var(--cyan)" font-family="var(--font-mono)" font-size="10.8" font-weight="600">sscope_scope_pl</text>
+              <text x="820" y="137" text-anchor="end" fill="var(--text-muted)" font-family="var(--font-mono)" font-size="9.5">9.3K LUT &middot; 7 DSP</text>
+              <text x="510" y="156" fill="var(--text-secondary)" font-family="var(--font-mono)" font-size="9.3">16-samp Trig &middot; 512 Env &middot; 512&times;128 DPO &middot; Vpp/Vrms</text>
+
+              <rect x="498" y="186" width="334" height="62" fill="var(--bg-elev)" stroke="var(--magenta)" stroke-opacity="0.7" stroke-width="1.2"/>
+              <text x="510" y="206" fill="var(--magenta)" font-family="var(--font-mono)" font-size="10.8" font-weight="600">sscope_vna_pl</text>
+              <text x="820" y="206" text-anchor="end" fill="var(--text-muted)" font-family="var(--font-mono)" font-size="9.5">11.3K LUT &middot; 18 DSP</text>
+              <text x="510" y="223" fill="var(--text-secondary)" font-family="var(--font-mono)" font-size="9.3">CORDIC DDS + 4-Ch I/Q &middot; Interlock #2 ("VNAT")</text>
+              <text x="510" y="238" fill="var(--text-muted)" font-family="var(--font-mono)" font-size="9.1">204.80 MS/s coherent baseband (0.1&ndash;100.35 MHz)</text>
+
+              <!-- SGL 2D Display Engine -->
+              <rect x="334" y="268" width="498" height="118" fill="var(--bg-elev)" stroke="var(--emerald)" stroke-opacity="0.8" stroke-width="1.4"/>
+              <text x="348" y="290" fill="var(--emerald)" font-family="var(--font-mono)" font-size="11.2" font-weight="600">sscope_display_pl &mdash; SGL 2D 1080p60 PL Renderer</text>
+              <text x="820" y="290" text-anchor="end" fill="var(--emerald)" font-family="var(--font-mono)" font-size="10">103.0 FPS &middot; 0 DSP</text>
+              <text x="348" y="309" fill="var(--text-secondary)" font-family="var(--font-mono)" font-size="9.6">disp_dma MM2S scene cmds (~1&ndash;20 KiB/frame) &rarr; II=1 (2 px/cycle, 9.71 ms)</text>
+              <rect x="348" y="321" width="148" height="50" fill="var(--emerald-dim)" stroke="var(--emerald-border)"/>
+              <text x="422" y="340" text-anchor="middle" fill="var(--text)" font-family="var(--font-mono)" font-size="9.6" font-weight="600">4-Bit TrueType</text>
+              <text x="422" y="356" text-anchor="middle" fill="var(--text-secondary)" font-family="var(--font-mono)" font-size="9">4 styles in BRAM</text>
+              <rect x="508" y="321" width="152" height="50" fill="var(--emerald-dim)" stroke="var(--emerald-border)"/>
+              <text x="584" y="340" text-anchor="middle" fill="var(--text)" font-family="var(--font-mono)" font-size="9.6" font-weight="600">64-Row Waterfall</text>
+              <text x="584" y="356" text-anchor="middle" fill="var(--text-secondary)" font-family="var(--font-mono)" font-size="9">Circular PL BRAM</text>
+              <rect x="672" y="321" width="148" height="50" fill="var(--emerald-dim)" stroke="var(--emerald-border)"/>
+              <text x="746" y="340" text-anchor="middle" fill="var(--text)" font-family="var(--font-mono)" font-size="9.6" font-weight="600">axi_datamover</text>
+              <text x="746" y="356" text-anchor="middle" fill="var(--text-secondary)" font-family="var(--font-mono)" font-size="9">68 S2MM bursts</text>
+
+              <!-- Domain 3: PS DDR4 & Video Right Column -->
+              <rect x="874" y="8" width="280" height="392" fill="var(--bg-card)" stroke="var(--emerald-border)" stroke-width="1"/>
+              <text x="888" y="30" fill="var(--emerald)" font-family="var(--font-mono)" font-size="10.2" font-weight="600" letter-spacing="0.05em">ARM PS &amp; HARDENED DISPLAYPORT</text>
+
+              <!-- PS DDR4 RF -->
+              <rect x="888" y="46" width="252" height="104" fill="var(--bg-elev)" stroke="var(--cyan)" stroke-opacity="0.6" stroke-width="1.2"/>
+              <text x="900" y="68" fill="var(--text)" font-family="var(--font-sans)" font-size="13" font-weight="700">PS DDR4 (HP0 / HP1)</text>
+              <text x="900" y="85" fill="var(--cyan)" font-family="var(--font-mono)" font-size="9.5">ps_clk_100m &middot; 100.0 MHz (+1.547 ns)</text>
+              <text x="900" y="105" fill="var(--text-secondary)" font-family="var(--font-mono)" font-size="9.6">Cortex-A53 Linux (sw/sscope.py)</text>
+              <text x="900" y="121" fill="var(--text-secondary)" font-family="var(--font-mono)" font-size="9.6">HUD diff, evdev, /api/trace, .s2p</text>
+              <text x="900" y="137" fill="var(--text-muted)" font-family="var(--font-mono)" font-size="9.2">Zero ARM pixel rendering</text>
+
+              <!-- PS DDR4 HP2 FB -->
+              <rect x="888" y="168" width="252" height="102" fill="var(--bg-elev)" stroke="var(--emerald)" stroke-opacity="0.7" stroke-width="1.2"/>
+              <text x="900" y="190" fill="var(--text)" font-family="var(--font-sans)" font-size="13" font-weight="700">DRM PRIME CMA (HP2)</text>
+              <text x="900" y="207" fill="var(--emerald)" font-family="var(--font-mono)" font-size="9.6">Triple-Buffered 1920&times;1080 RGB565</text>
+              <text x="900" y="226" fill="var(--text-secondary)" font-family="var(--font-mono)" font-size="9.6">Direct PL DataMover S2MM writes</text>
+              <text x="900" y="242" fill="var(--text-secondary)" font-family="var(--font-mono)" font-size="9.6">0% CPU 4 MiB FB flush / scroll</text>
+              <text x="900" y="258" fill="var(--text-secondary)" font-family="var(--font-mono)" font-size="9.6">TLAST completion on disp_dma</text>
+
+              <!-- Mini-DP Output -->
+              <rect x="888" y="294" width="252" height="92" fill="var(--emerald-dim)" stroke="var(--emerald)" stroke-opacity="0.8" stroke-width="1.3"/>
+              <text x="1014" y="322" text-anchor="middle" fill="var(--text)" font-family="var(--font-sans)" font-size="13" font-weight="700">Hardened PS DPDMA &rarr; Mini-DP</text>
+              <text x="1014" y="342" text-anchor="middle" fill="var(--emerald)" font-family="var(--font-mono)" font-size="10.2" font-weight="600">1920&times;1080 @ 60 Hz Benchtop Kiosk</text>
+              <text x="1014" y="361" text-anchor="middle" fill="var(--text-secondary)" font-family="var(--font-mono)" font-size="9.3">Native Mini-DP or Active DP&rarr;HDMI</text>
+
+              <!-- Connecting Arrows -->
+              <!-- ADC -> Router -->
+              <line x1="278" y1="124" x2="330" y2="124" stroke="var(--gold)" stroke-width="1.8" marker-end="url(#arrG)"/>
+              <!-- Router -> 3 DSP Engines -->
+              <line x1="470" y1="76" x2="494" y2="76" stroke="var(--cyan)" stroke-width="1.6" marker-end="url(#arrC)"/>
+              <line x1="470" y1="146" x2="494" y2="146" stroke="var(--cyan)" stroke-width="1.6" marker-end="url(#arrC)"/>
+              <line x1="470" y1="216" x2="494" y2="216" stroke="var(--cyan)" stroke-width="1.6" marker-end="url(#arrC)"/>
+              <!-- VNA -> DAC TX Gate (clean inter-lane feedback path) -->
+              <path d="M498 234 H482 V258 H306 V294 H282" stroke="var(--magenta)" stroke-width="1.6" marker-end="url(#arrM)"/>
+              <!-- DSP -> PS HP0/HP1 -->
+              <line x1="832" y1="100" x2="884" y2="100" stroke="var(--cyan)" stroke-width="1.8" marker-end="url(#arrC)"/>
+              <!-- Display -> PS HP2 -->
+              <path d="M832 326 H860 V219 H884" stroke="var(--emerald)" stroke-width="1.8" marker-end="url(#arrE)"/>
+              <!-- HP2 -> Mini-DP -->
+              <line x1="1014" y1="270" x2="1014" y2="290" stroke="var(--emerald)" stroke-width="1.8" marker-end="url(#arrE)"/>
+            </svg>
+          </div>
+
+          <div class="clock-strip">
+            <div class="clock-cell">
+              <div class="clock-name">clk_pl_240m</div>
+              <div class="clock-freq">240.0 MHz &middot; WNS +0.026 ns</div>
+              <div class="clock-meta">PS <code>pl_clk_wiz</code> (always-on): 4 PL engines, 5 DMAs, DataMover, SmartConnects</div>
+            </div>
+            <div class="clock-cell">
+              <div class="clock-name">clk_adc_409m6</div>
+              <div class="clock-freq">409.6 MHz &middot; WNS +0.070 ns</div>
+              <div class="clock-meta">LMK04828 MTS: 4&times; RF-ADC (<code>12</code> samp/beat = <code>4.9152 GS/s</code>) &amp; <code>/24</code> tap</div>
+            </div>
+            <div class="clock-cell">
+              <div class="clock-name">clk_dac_307m2</div>
+              <div class="clock-freq">307.2 MHz &middot; WNS +0.338 ns</div>
+              <div class="clock-meta">LMK04828 MTS: 2&times; RF-DAC (<code>16</code> samp/beat = <code>4.9152 GS/s</code>) &amp; TX gate</div>
+            </div>
+            <div class="clock-cell">
+              <div class="clock-name">ps_clk_100m</div>
+              <div class="clock-freq">100.0 MHz &middot; WNS +1.547 ns</div>
+              <div class="clock-meta">PS <code>pl_clk0</code>: RFDC <code>s_axi</code>, <code>mts_clk_wiz</code> monitor &amp; AXI-Lite ingress</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Dual Hardware TX Safety Interlock -->
+        <div class="safety-panel">
+          <div class="safety-bar">
+            <span class="safety-title">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true">
+                <path d="M12 2L4 5v6c0 5.5 3.4 10.6 8 12 4.6-1.4 8-6.5 8-12V5l-8-3z"/>
+                <path d="M9 12l2 2 4-4"/>
+              </svg>
+              <span>Dual Hardware TX Safety Interlock</span>
+            </span>
+            <span class="safety-badge">Hard Digital Zero at Power-On &amp; Reset</span>
+          </div>
+          <div class="safety-grid">
+            <div class="safety-col">
+              <div class="safety-step">Hardware Gate 01 &middot; RF Bridge</div>
+              <h4><code>sscope_dac_tx_gate</code> Output Clamp</h4>
+              <p>
+                Synchronized <code>ctrl_gpio[31]</code> (<code>tx_arm</code>) resets to <code>0</code> at FPGA
+                configuration and unconditionally forces both <code>DAC_A</code> (<code>vout20</code>) and
+                <code>DAC_B</code> (<code>vout00</code>) digital streams to zero.
+              </p>
+            </div>
+            <div class="safety-col">
+              <div class="safety-step">Hardware Gate 02 &middot; VNA Engine</div>
+              <h4>Per-Point <code>"VNAT"</code> Magic Key</h4>
+              <p>
+                <code>sscope_vna_pl</code> requires both <code>tx_enable == 1</code> and unlock key
+                <code>0x564E_4154</code> (<code>"VNAT"</code>) for each sweep point, energizing only the selected
+                port while holding the idle DAC at zero.
+              </p>
+            </div>
+            <div class="safety-col">
+              <div class="safety-step">Host &amp; Web API Policy</div>
+              <h4>Receive-Only Web &amp; Explicit CLI Arming</h4>
+              <p>
+                All Flask HTTP endpoints (<code>/controls</code>, <code>/api/trace</code>, <code>/frame.png</code>)
+                are strictly receive-only. Conducted VNA sweeps require passing <code>--allow-tx</code> with
+                <code>--sweep</code> on the local CLI into a terminated <code>50 &Omega;</code> bench.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 03. Post-Route Vivado 2025.2 Sign-Off & XSim Verification -->
+    <section class="block" id="signoff">
+      <div class="container">
+        <div class="sec-head">
+          <div>
+            <div class="sec-num">03 / Post-Route Sign-Off &amp; Verification</div>
+            <h2>Vivado 2025.2 Implementation &amp; Cycle-Exact XSim L3</h2>
+            <p class="sec-lead">
+              Built for <code>xczu48dr-ffvg1517-2-e</code> (<code>sscope_soc_wrapper</code>) via
+              <code>./scripts/run_build.sh bitstream</code> with strictly positive setup, hold, and pulse-width
+              closure, zero DRC errors, zero unsafe CDCs, and bit-exact XSim cosimulation across all five testbenches.
+            </p>
+          </div>
+          <a class="btn" href="https://github.com/siderix/sscope/blob/main/docs/build-and-verification.md" target="_blank" rel="noopener">Verification Guide &rarr;</a>
+        </div>
+
+        <div class="signoff-ribbon">
+          <div class="so-cell">
+            <div class="so-lbl">Worst Negative Slack (WNS)</div>
+            <div class="so-val">+0.026 ns</div>
+            <div class="so-sub"><code>0 / 439,031</code> failing paths across all 4 clock domains</div>
+          </div>
+          <div class="so-cell">
+            <div class="so-lbl">Hold (WHS) &amp; Pulse Width</div>
+            <div class="so-val">+0.010 / +0.571 ns</div>
+            <div class="so-sub"><code>0 / 438,122</code> hold &middot; <code>0 / 116,210</code> WPWS failing</div>
+          </div>
+          <div class="so-cell">
+            <div class="so-lbl">Timing, DRC &amp; CDC</div>
+            <div class="so-val">0 Err &middot; 0 Unsafe</div>
+            <div class="so-sub"><code>0 / 12</code> <code>check_timing</code> issues &middot; <code>0</code> DRC errors</div>
+          </div>
+          <div class="so-cell">
+            <div class="so-lbl">XSim L3 &amp; Host Tests</div>
+            <div class="so-val">5/5 XSim &middot; 45/45 SW</div>
+            <div class="so-sub"><code>0 / 6,220,800</code> pixel diffs &middot; <code>+BP=0/1</code> &middot; <code>0</code> errors</div>
+          </div>
+        </div>
+
+        <!-- Resource Utilization Table -->
+        <div class="table-card">
+          <div class="table-head">
+            <div>
+              <h3>Post-Route Resource Utilization &mdash; <code>xczu48dr-ffvg1517-2-e</code></h3>
+              <div class="table-sub">Complete <code>sscope_soc_wrapper</code> post-route utilization in Vivado 2025.2 (leaves &gt;73% LUTs and &gt;94% DSPs free).</div>
+            </div>
+            <span class="status-chip">WNS +0.026 ns &middot; 0 DRC</span>
+          </div>
+
+          <div class="util-bars">
+            <div class="ubar-item">
+              <div class="ubar-top"><span>CLB LUTs</span><strong>26.48%</strong></div>
+              <div class="bar-track"><div class="bar-fill" style="width: 26.48%;"></div></div>
+            </div>
+            <div class="ubar-item">
+              <div class="ubar-top"><span>Registers (FFs)</span><strong>9.56%</strong></div>
+              <div class="bar-track"><div class="bar-fill" style="width: 9.56%;"></div></div>
+            </div>
+            <div class="ubar-item">
+              <div class="ubar-top"><span>BRAM Tiles</span><strong>18.47%</strong></div>
+              <div class="bar-track"><div class="bar-fill gold" style="width: 18.47%;"></div></div>
+            </div>
+            <div class="ubar-item">
+              <div class="ubar-top"><span>URAM</span><strong>0.00%</strong></div>
+              <div class="bar-track"><div class="bar-fill emerald" style="width: 0%;"></div></div>
+            </div>
+            <div class="ubar-item">
+              <div class="ubar-top"><span>DSP48E2</span><strong>5.10%</strong></div>
+              <div class="bar-track"><div class="bar-fill emerald" style="width: 5.10%;"></div></div>
+            </div>
+          </div>
+
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>SoC Block</th>
+                  <th class="num">CLB LUTs</th>
+                  <th class="num">CLB Registers (FFs)</th>
+                  <th class="num">BRAM Tiles (36K / 18K)</th>
+                  <th class="num">URAM</th>
+                  <th class="num">DSP48E2</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td><code>sscope_spec_pl</code> (Spectrum + DPX)</td>
+                  <td class="num">30,459</td>
+                  <td class="num">17,501</td>
+                  <td class="num">101.5 (98 / 7)</td>
+                  <td class="num">0</td>
+                  <td class="num">193</td>
+                </tr>
+                <tr>
+                  <td><code>sscope_scope_pl</code> (Scope + DPO)</td>
+                  <td class="num">9,250</td>
+                  <td class="num">3,809</td>
+                  <td class="num">16.0 (16 / 0)</td>
+                  <td class="num">0</td>
+                  <td class="num">7</td>
+                </tr>
+                <tr>
+                  <td><code>sscope_vna_pl</code> (2T2R VNA)</td>
+                  <td class="num">11,324</td>
+                  <td class="num">6,888</td>
+                  <td class="num">0.0 (0 / 0)</td>
+                  <td class="num">0</td>
+                  <td class="num">18</td>
+                </tr>
+                <tr>
+                  <td><code>sscope_display_pl</code> (1080p60 SGL 2D Renderer)</td>
+                  <td class="num">31,907</td>
+                  <td class="num">8,973</td>
+                  <td class="num">24.0 (22 / 4)</td>
+                  <td class="num">0</td>
+                  <td class="num">0</td>
+                </tr>
+                <tr>
+                  <td>Bridge, RFDC, DMAs, DataMover, FIFOs &amp; SmartConnects</td>
+                  <td class="num">29,687</td>
+                  <td class="num">44,152</td>
+                  <td class="num">58.0 (55 / 6)</td>
+                  <td class="num">0</td>
+                  <td class="num">0</td>
+                </tr>
+                <tr class="total-row">
+                  <td>Total SoC (<code>sscope_soc_wrapper</code>)</td>
+                  <td class="num">112,627 (26.48%)</td>
+                  <td class="num">81,323 (9.56%)</td>
+                  <td class="num">199.5 (18.47%)</td>
+                  <td class="num">0 (0.00%)</td>
+                  <td class="num">218 (5.10%)</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Cycle-Exact XSim L3 Table -->
+        <div class="table-card">
+          <div class="table-head">
+            <div>
+              <h3>Cycle-Exact Vivado XSim L3 Cosimulation (<code>./sim/run_xsim.sh</code>)</h3>
+              <div class="table-sub">All 5 SystemVerilog testbenches verified bit-for-bit under wire-speed (<code>+BP=0</code>) and randomized backpressure/stall (<code>+BP=1</code>).</div>
+            </div>
+            <span class="status-chip">5 / 5 PASS &middot; 0 Errors</span>
+          </div>
+          <div class="table-scroll">
+            <table>
+              <thead>
+                <tr>
+                  <th>Testbench</th>
+                  <th>Verified Coverage &amp; Throughput</th>
+                  <th>Backpressure</th>
+                  <th class="num">Result</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td style="white-space:nowrap;"><code>tb_sscope_display</code></td>
+                  <td><code>3</code> full <code>1920&times;1080</code> RGB565 frames (Spectrum+WF+DPX, Scope+DPO+Math+Cursors, 2-Port VNA) + <code>1</code> bad-addr safety rejection &middot; <code>48,694</code> cmd words, <code>204</code> DataMover S2MM cmds, <code>1,555,200</code> 64-bit beats, <strong><code>0 / 6,220,800</code> pixel diffs</strong>, <code>2,329,481</code> cycles (<code>9.71 ms</code> @ <code>240 MHz</code> = <code>103.0 FPS</code>)</td>
+                  <td style="white-space:nowrap;"><code>+BP=0 / +BP=1</code></td>
+                  <td class="num"><span class="pass-pill">0 errors</span></td>
+                </tr>
+                <tr>
+                  <td style="white-space:nowrap;"><code>tb_sscope_spec</code></td>
+                  <td>16K SDF FFT, windowing, trace persistence &amp; DPX &middot; <code>24,582</code> input beats &rarr; <code>17,440</code> output words bit-exact</td>
+                  <td style="white-space:nowrap;"><code>+BP=0 / +BP=1</code></td>
+                  <td class="num"><span class="pass-pill">0 errors</span></td>
+                </tr>
+                <tr>
+                  <td style="white-space:nowrap;"><code>tb_sscope_scope</code></td>
+                  <td>16-sample/beat trigger, <code>512</code>-col envelope, <code>512&times;128</code> DPO &amp; measurements &middot; <code>18,456</code> output words bit-exact</td>
+                  <td style="white-space:nowrap;"><code>+BP=0 / +BP=1</code></td>
+                  <td class="num"><span class="pass-pill">0 errors</span></td>
+                </tr>
+                <tr>
+                  <td style="white-space:nowrap;"><code>tb_sscope_vna</code></td>
+                  <td>CORDIC DDS, 4-ch I/Q correlator &amp; interlock #2 &middot; <code>1,584</code> DAC beats, <code>51</code> I/Q words, <code>tx_safe=1</code></td>
+                  <td style="white-space:nowrap;"><code>+BP=0 / +BP=1</code></td>
+                  <td class="num"><span class="pass-pill">0 errors</span></td>
+                </tr>
+                <tr>
+                  <td style="white-space:nowrap;"><code>tb_sscope_rf_bridge</code></td>
+                  <td>3-clock integration (<code>409.6 / 307.2 / 240.0 MHz</code>) &middot; <code>raw=16384</code>, <code>spec=16388</code>, <code>scope_adc=516</code>, <code>vna_adc=64</code>, <code>tx_safe=1</code></td>
+                  <td style="white-space:nowrap;"><code>+BP=0 / +BP=1</code></td>
+                  <td class="num"><span class="pass-pill">0 errors</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="scope-note">
+          <strong>Honest Verification &amp; Scope Boundaries:</strong>
+          Panel (a) above is hardware-rendered by <code>sscope_display_pl</code> (XSim bit-exact <code>1920&times;1080</code>)
+          from a genuine live RFSoC 4x2 receive-only capture (<code>4.9152 GS/s</code>, 48 simultaneous 4-channel
+          <code>65,536</code>-sample records), alongside earlier live 1080p60 Mini-DisplayPort and browser validation on
+          RFSoC 4x2. The final 4-engine standalone PS-clock-decoupled <code>sscope_rfsoc4x2.bit</code> bitstream has
+          completed Vivado 2025.2 post-route sign-off, 5/5 cycle-exact XSim cosimulation, and <code>45/45</code> Python
+          unit &amp; mock-DMA driver tests, and awaits final live on-board PL bring-up. The PL VNA stepped-CW engine
+          covers coherent baseband <code>0.1&ndash;100.35 MHz</code> (<code>204.80 MS/s</code>), and PL Scope hardware
+          offload serves single-channel non-math spans <code>&le; 8,192</code> samples (multi-channel, math, and XY
+          automatically capture simultaneous 4-channel <code>16,384</code>-sample MTS bursts via <code>raw_dma</code>).
+        </div>
+      </div>
+    </section>
+
+    <!-- 04. Quick Start & Hardware Notes -->
+    <section class="block" id="quickstart">
+      <div class="container">
+        <div class="sec-head">
+          <div>
+            <div class="sec-num">04 / Quick Start &amp; Hardware Notes</div>
+            <h2>Host Demo, Prebuilt Releases &amp; Vivado 2025.2 Rebuild</h2>
+            <p class="sec-lead">
+              Try the synthetic web instrument immediately on any Linux machine with zero build step, download the
+              prebuilt RFSoC 4x2 release tarball, or rebuild the full 4-engine bitstream locally from shipped RTL.
+            </p>
+          </div>
+          <a class="btn btn-primary" href="https://github.com/siderix/sscope/releases" target="_blank" rel="noopener">GitHub Releases &rarr;</a>
+        </div>
+
+        <div class="dp-callout">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="square" aria-hidden="true">
+            <rect x="2" y="4" width="20" height="14"/>
+            <line x1="8" y1="21" x2="16" y2="21"/>
+            <line x1="12" y1="18" x2="12" y2="21"/>
+          </svg>
+          <div>
+            <strong>RFSoC 4x2 DisplayPort Hardware Note:</strong> Driving a 1080p60 monitor from the AMD RFSoC 4x2
+            Mini-DisplayPort connector requires a <strong>native Mini-DP-to-DP cable</strong> or an
+            <strong>active Mini-DP-to-HDMI adapter</strong> for HDMI displays. Passive Mini-DP-to-HDMI adapters may
+            fail to drive an HDMI monitor from the Zynq UltraScale+ PS DisplayPort controller.
+          </div>
+        </div>
+
+        <div class="deploy-grid">
+          <article class="deploy-card">
+            <div class="deploy-kicker emerald">Zero Hardware &middot; Zero Build Step</div>
+            <h3>Host Synthetic Demo Mode</h3>
+            <p>
+              Launch the interactive HTML5 Canvas web UI and pure-Python/NumPy/Pillow RGB565 software renderer
+              (<code>sw/canvas_sw.py</code>) locally on any Linux host. Requires only <code>numpy</code>,
+              <code>pillow</code>, and <code>flask</code>.
+            </p>
+            <div class="deploy-foot">
+              <span>http://127.0.0.1:5000/</span>
+              <span>sw/sscope.py --demo</span>
+            </div>
+          </article>
+
+          <article class="deploy-card">
+            <div class="deploy-kicker gold">AMD RFSoC 4x2 &middot; PYNQ Linux</div>
+            <h3>Prebuilt Release Tarball</h3>
+            <p>
+              Prebuilt FPGA bitstreams (<code>.bit</code>, <code>.hwh</code>) are not committed in Git. Download
+              <code>sscope-rfsoc4x2.tar.gz</code> with sanitized Vivado 2025.2 sign-off reports and
+              <code>SHA256SUMS</code> directly from GitHub Releases.
+            </p>
+            <div class="deploy-foot">
+              <span>sscope-rfsoc4x2.tar.gz</span>
+              <a class="mini-btn" href="https://github.com/siderix/sscope/releases" target="_blank" rel="noopener">Releases &rarr;</a>
+            </div>
+          </article>
+
+          <article class="deploy-card">
+            <div class="deploy-kicker">Reproducible RTL Flow</div>
+            <h3>Local Vivado 2025.2 Rebuild</h3>
+            <p>
+              Synthesize, place, route, run strict timing/DRC/CDC sign-off, and generate
+              <code>build/artifacts/sscope_rfsoc4x2.{bit,hwh}</code> directly from <code>rtl/</code> and
+              <code>scripts/</code> using local AMD Vivado 2025.2.
+            </p>
+            <div class="deploy-foot">
+              <span>./scripts/run_build.sh</span>
+              <a class="mini-btn" href="https://github.com/siderix/sscope/blob/main/docs/build-and-verification.md" target="_blank" rel="noopener">Build Guide &rarr;</a>
+            </div>
+          </article>
+        </div>
+
+        <div class="code-card">
+          <div class="code-bar">
+            <div class="tab-row" role="tablist" aria-label="Quick start command presets">
+              <button class="tab-btn active" type="button" data-code="demo" role="tab" aria-selected="true">Host Demo</button>
+              <button class="tab-btn" type="button" data-code="board" role="tab" aria-selected="false">RFSoC 4x2 Board</button>
+              <button class="tab-btn" type="button" data-code="rebuild" role="tab" aria-selected="false">Vivado 2025.2 Rebuild</button>
+              <button class="tab-btn" type="button" data-code="verify" role="tab" aria-selected="false">Audit &amp; XSim L3</button>
+            </div>
+            <button class="mini-btn" id="copyCodeBtn" type="button">Copy</button>
+          </div>
+          <pre class="code-pre code-pane active" data-pane="demo"><code># Launch synthetic demo web instrument on http://127.0.0.1:5000/ (requires numpy, pillow, flask)
+python3 sw/sscope.py --demo --host 127.0.0.1 --port 5000</code></pre>
+          <pre class="code-pre code-pane" data-pane="board"><code># Receive-only web + 1080p60 PL-rendered Mini-DisplayPort kiosk (TX hardware-muted)
+# Note: use a native Mini-DP-to-DP cable or an *active* Mini-DP-to-HDMI adapter for HDMI monitors
+sudo python3 sw/sscope.py --pl-bit sscope_rfsoc4x2.bit --dp --host 0.0.0.0 --port 5000
+
+# Explicit conducted 2-port VNA sweep on a cabled 50 ohm bench (arms dual TX interlock only during sweep)
+sudo python3 sw/sscope.py --pl-bit sscope_rfsoc4x2.bit \
+  --sweep 10 80 --points 101 --amplitude 0.25 --allow-tx</code></pre>
+          <pre class="code-pre code-pane" data-pane="rebuild"><code># Rebuild locally from Verilog RTL with Vivado 2025.2
+# Outputs build/artifacts/sscope_rfsoc4x2.{bit,hwh}
+./scripts/run_build.sh bitstream
+
+# Optional staged targets
+./scripts/run_build.sh validate
+./scripts/run_build.sh synth</code></pre>
+          <pre class="code-pre code-pane" data-pane="verify"><code># Run full repository hygiene, SPDX, link, Verilog syntax, and Python unit-test audit
+./scripts/check_repo.py
+
+# Run Vivado 2025.2 XSim cycle-exact L3 cosimulation for bridge + all 4 PL engines
+./sim/run_xsim.sh</code></pre>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer>
+    <div class="container">
+      <div class="footer-grid">
+        <div>
+          <h4>Dual Open-Source Licensing</h4>
+          <p>
+            <strong>Hardware, RTL, Constraints, Simulation &amp; SoC Build Scripts:</strong> Distributed under
+            <a href="https://github.com/siderix/sscope/blob/main/LICENSE-HARDWARE" target="_blank" rel="noopener"><code>CERN-OHL-S-2.0</code></a>
+            (CERN Open Hardware Licence Version 2 &mdash; Strongly Reciprocal), covering <code>rtl/</code>,
+            <code>constraints/</code>, <code>sim/</code>, Vivado build scripts, derived FPGA bitstreams, modified RTL,
+            and fabricated ASICs / mask works.
+          </p>
+          <p>
+            <strong>Host Software, Web UI &amp; DisplayPort Runtime:</strong> Distributed under
+            <a href="https://github.com/siderix/sscope/blob/main/LICENSE-SOFTWARE" target="_blank" rel="noopener"><code>GPL-3.0-or-later</code></a>.
+            Organizations seeking to incorporate sScope into proprietary FPGAs, ASICs, or closed-source products
+            without copyleft obligations may contact the authors for commercial licensing.
+          </p>
+        </div>
+        <div>
+          <h4>Platform &amp; Ecosystem</h4>
+          <p>
+            Built for the <strong>RealDigital / AMD RFSoC 4x2</strong> (<code>xczu48dr-ffvg1517-2-e</code>) with its
+            four persistent PL engines compiled with <a href="https://siderix.io" target="_blank" rel="noopener">Siderix</a>
+            and its 1080p60 hardware display renderer powered by <strong>SGL 2D</strong> from
+            <a href="https://github.com/siderix/sgl" target="_blank" rel="noopener"><code>siderix/sgl</code></a>.
+          </p>
+          <p>
+            External contributions are accepted under an Apache-2.0-based CLA
+            (<a href="https://github.com/siderix/sscope/blob/main/CLA.md" target="_blank" rel="noopener"><code>CLA.md</code></a>)
+            and DCO 1.1 (<code>git commit -s</code>).
+          </p>
+        </div>
+        <div>
+          <h4>Repository &amp; Links</h4>
+          <ul class="footer-links">
+            <li><a href="https://github.com/siderix/sscope" target="_blank" rel="noopener">siderix/sscope (Repository)</a></li>
+            <li><a href="https://github.com/siderix/sscope/releases" target="_blank" rel="noopener">Prebuilt Bitstream Releases</a></li>
+            <li><a href="https://github.com/siderix/sscope/blob/main/docs/architecture.md" target="_blank" rel="noopener">docs/architecture.md</a></li>
+            <li><a href="https://github.com/siderix/sscope/blob/main/docs/build-and-verification.md" target="_blank" rel="noopener">docs/build-and-verification.md</a></li>
+            <li><a href="https://github.com/siderix/sscope/blob/main/SECURITY.md" target="_blank" rel="noopener">SECURITY.md (RF TX Safety)</a></li>
+            <li><a href="https://github.com/siderix/sgl" target="_blank" rel="noopener">siderix/sgl (SGL 2D/3D/RT)</a></li>
+            <li><a href="https://siderix.io" target="_blank" rel="noopener">siderix.io</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>Copyright &copy; 2026 sScope Contributors</span>
+        <span>CERN-OHL-S-2.0 (HW) &middot; GPL-3.0-or-later (SW)</span>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Full-Resolution 1920x1080 Lightbox -->
+  <div class="lightbox" id="lightbox" role="dialog" aria-modal="true" aria-label="1920x1080 hardware capture lightbox">
+    <div class="lb-dialog">
+      <div class="lb-top">
+        <span id="lbCounter">01 / 03</span>
+        <div class="lb-controls">
+          <a class="lb-btn lossless" id="lbLossless" href="assets/dp_spectrum_wf.png" target="_blank" rel="noopener">Lossless PNG &#8599;</a>
+          <button class="lb-btn" id="lbPrev" type="button" aria-label="Previous mode capture">&larr; Prev</button>
+          <button class="lb-btn" id="lbNext" type="button" aria-label="Next mode capture">Next &rarr;</button>
+          <button class="lb-btn" id="lbClose" type="button" aria-label="Close lightbox">Esc &times;</button>
+        </div>
+      </div>
+      <div class="lb-frame">
+        <picture>
+          <source id="lbSrcWebp" srcset="assets/dp_spectrum_wf.webp" type="image/webp">
+          <img id="lbImg" src="assets/dp_spectrum_wf.png" alt="">
+        </picture>
+      </div>
+      <div class="lb-meta">
+        <div>
+          <div class="lb-meta-title" id="lbTitle"></div>
+          <div class="lb-meta-desc" id="lbDesc"></div>
+        </div>
+        <div class="lb-kv"><span>PL Engines</span><strong id="lbEngine"></strong></div>
+        <div class="lb-kv"><span>Capture / Resolution</span><strong id="lbSignal"></strong></div>
+        <div class="lb-kv"><span>Verification</span><strong id="lbVerify"></strong></div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      var MODES = [
+        {
+          png: 'assets/dp_spectrum_wf.png',
+          webp: 'assets/dp_spectrum_wf.webp',
+          title: '(a) Real-Time Spectrum Analyzer + PL Waterfall + DPX',
+          badge: '(a) Real-Time Spectrum + PL Waterfall + DPX · Live RFSoC 4x2 Capture',
+          desc: 'Hardware-rendered 1920×1080 RGB565 frame from a live 4.9152 GS/s RFSoC 4x2 receive-only capture (2.4576 GHz span, 16K SDF FFT, Live/Max/CH2 traces, 256×128 DPX, 64-row circular PL waterfall BRAM, peak markers, SFDR, and OBW 99%).',
+          engine: 'sscope_spec_pl + sscope_display_pl',
+          signal: '4.9152 GS/s Live RX · 16K SDF FFT (8,193 bins)',
+          render: '1920×1080 RGB565 · 9.71 ms (103.0 FPS) · 0 DSP',
+          verify: 'Bit-Exact · 0 / 6,220,800 px diffs · 4-bit TT UI'
+        },
+        {
+          png: 'assets/dp_scope.png',
+          webp: 'assets/dp_scope.webp',
+          title: '(b) 4-Channel Oscilloscope + Envelope + DPO + Math & Cursors',
+          badge: '(b) 4-Ch Oscilloscope + Envelope + DPO · 1920×1080 PL Render',
+          desc: 'Hardware-rendered 1920×1080 oscilloscope view showing CH1/CH2 traces, min/max envelope persistence, 512×128 DPO phosphor density, CH1-CH2 math trace, hardware edge trigger markers, interactive X1/X2 and Y1/Y2 cursors, and single-pass measurements.',
+          engine: 'sscope_scope_pl + sscope_display_pl',
+          signal: '4-Ch MTS 4.9152 GS/s · 16-Samp Trigger + DPO',
+          render: '1920×1080 RGB565 · 9.71 ms (103.0 FPS) · 0 DSP',
+          verify: 'Bit-Exact · 0 / 6,220,800 px diffs · 18,456 words'
+        },
+        {
+          png: 'assets/dp_vna.png',
+          webp: 'assets/dp_vna.webp',
+          title: '(c) 2-Port Vector Network Analyzer (Magnitude & Phase)',
+          badge: '(c) 2-Port VNA Mag & Phase · S11 / S21 / S12 / S22 PL Render',
+          desc: 'Hardware-rendered 1920×1080 split Magnitude (dB) and Phase (deg) 2-port S-parameter plot with peak readouts for S11, S21, S12, and S22, backed by sscope_vna_pl stepped-CW CORDIC DDS, 4-channel coherent I/Q correlator, and dual hardware TX interlock.',
+          engine: 'sscope_vna_pl + sscope_display_pl',
+          signal: 'Stepped-CW 204.80 MS/s · 4-Ch Coherent I/Q · 50 Ω',
+          render: '1920×1080 RGB565 · 9.71 ms (103.0 FPS) · 0 DSP',
+          verify: 'Bit-Exact · 0 / 6,220,800 px diffs · tx_safe=1'
+        }
+      ];
+
+      var activeMode = 0;
+
+      // Theme Toggle
+      var htmlEl = document.documentElement;
+      var themeBtn = document.getElementById('themeToggle');
+      var iconSun = document.getElementById('iconSun');
+      var iconMoon = document.getElementById('iconMoon');
+
+      function syncThemeIcons() {
+        var isLight = htmlEl.getAttribute('data-theme') === 'light';
+        iconSun.style.display = isLight ? 'none' : 'block';
+        iconMoon.style.display = isLight ? 'block' : 'none';
+      }
+      syncThemeIcons();
+      themeBtn.addEventListener('click', function () {
+        var next = htmlEl.getAttribute('data-theme') === 'light' ? 'dark' : 'light';
+        htmlEl.setAttribute('data-theme', next);
+        try { localStorage.setItem('sscope-theme', next); } catch (e) {}
+        syncThemeIcons();
+      });
+
+      // 3-Mode Hardware Render Switcher
+      var stageSrcWebp = document.getElementById('stageSrcWebp');
+      var stageImg = document.getElementById('stageImg');
+      var stageBadgeText = document.getElementById('stageBadgeText');
+      var teleEngine = document.getElementById('teleEngine');
+      var teleSignal = document.getElementById('teleSignal');
+      var teleRender = document.getElementById('teleRender');
+      var teleVerify = document.getElementById('teleVerify');
+      var modeBtns = document.querySelectorAll('[data-mode]');
+
+      function setMode(idx) {
+        activeMode = ((idx % MODES.length) + MODES.length) % MODES.length;
+        var item = MODES[activeMode];
+        stageImg.style.opacity = '0.4';
+        setTimeout(function () {
+          stageSrcWebp.srcset = item.webp;
+          stageImg.src = item.png;
+          stageImg.alt = item.title;
+          stageImg.style.opacity = '1';
+        }, 70);
+        stageBadgeText.textContent = item.badge;
+        teleEngine.textContent = item.engine;
+        teleSignal.textContent = item.signal;
+        teleRender.textContent = item.render;
+        teleVerify.textContent = item.verify;
+        modeBtns.forEach(function (btn, i) {
+          btn.setAttribute('aria-pressed', i === activeMode ? 'true' : 'false');
+        });
+      }
+
+      modeBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          setMode(parseInt(btn.getAttribute('data-mode'), 10));
+        });
+      });
+
+      // Lightbox
+      var lightbox = document.getElementById('lightbox');
+      var lbCounter = document.getElementById('lbCounter');
+      var lbLossless = document.getElementById('lbLossless');
+      var lbSrcWebp = document.getElementById('lbSrcWebp');
+      var lbImg = document.getElementById('lbImg');
+      var lbTitle = document.getElementById('lbTitle');
+      var lbDesc = document.getElementById('lbDesc');
+      var lbEngine = document.getElementById('lbEngine');
+      var lbSignal = document.getElementById('lbSignal');
+      var lbVerify = document.getElementById('lbVerify');
+      var lbIdx = 0;
+
+      function renderLightbox(idx) {
+        lbIdx = ((idx % MODES.length) + MODES.length) % MODES.length;
+        var item = MODES[lbIdx];
+        lbCounter.textContent = String(lbIdx + 1).padStart(2, '0') + ' / ' + String(MODES.length).padStart(2, '0');
+        lbLossless.href = item.png;
+        lbSrcWebp.srcset = item.webp;
+        lbImg.src = item.png;
+        lbImg.alt = item.title;
+        lbTitle.textContent = item.title;
+        lbDesc.textContent = item.desc;
+        lbEngine.textContent = item.engine;
+        lbSignal.textContent = item.signal;
+        lbVerify.textContent = item.verify;
+      }
+
+      function openLightbox(idx) {
+        renderLightbox(idx);
+        lightbox.classList.add('open');
+        document.body.style.overflow = 'hidden';
+      }
+
+      function closeLightbox() {
+        lightbox.classList.remove('open');
+        document.body.style.overflow = '';
+      }
+
+      document.getElementById('stageViewport').addEventListener('click', function () {
+        openLightbox(activeMode);
+      });
+      document.getElementById('stageViewport').addEventListener('keydown', function (e) {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          openLightbox(activeMode);
+        }
+      });
+      document.getElementById('stageZoomBtn').addEventListener('click', function (e) {
+        e.stopPropagation();
+        openLightbox(activeMode);
+      });
+      document.querySelectorAll('[data-open-lb]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var idx = parseInt(btn.getAttribute('data-open-lb'), 10);
+          setMode(idx);
+          openLightbox(idx);
+        });
+      });
+
+      document.getElementById('lbPrev').addEventListener('click', function () { renderLightbox(lbIdx - 1); });
+      document.getElementById('lbNext').addEventListener('click', function () { renderLightbox(lbIdx + 1); });
+      document.getElementById('lbClose').addEventListener('click', closeLightbox);
+      lightbox.addEventListener('click', function (e) {
+        if (e.target === lightbox) closeLightbox();
+      });
+
+      document.addEventListener('keydown', function (e) {
+        if (lightbox.classList.contains('open')) {
+          if (e.key === 'Escape') closeLightbox();
+          else if (e.key === 'ArrowLeft') renderLightbox(lbIdx - 1);
+          else if (e.key === 'ArrowRight') renderLightbox(lbIdx + 1);
+          return;
+        }
+        if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+        if (e.key === '1') setMode(0);
+        else if (e.key === '2') setMode(1);
+        else if (e.key === '3') setMode(2);
+      });
+
+      // Quick-Start Code Tabs & Copy
+      var codeBtns = document.querySelectorAll('[data-code]');
+      var codePanes = document.querySelectorAll('.code-pane');
+      var copyBtn = document.getElementById('copyCodeBtn');
+
+      codeBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var key = btn.getAttribute('data-code');
+          codeBtns.forEach(function (b) {
+            var on = b === btn;
+            b.classList.toggle('active', on);
+            b.setAttribute('aria-selected', on ? 'true' : 'false');
+          });
+          codePanes.forEach(function (p) {
+            p.classList.toggle('active', p.getAttribute('data-pane') === key);
+          });
+        });
+      });
+
+      copyBtn.addEventListener('click', function () {
+        var active = document.querySelector('.code-pane.active');
+        if (!active) return;
+        var text = active.textContent.trim();
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(text).then(function () {
+            copyBtn.textContent = 'Copied';
+            setTimeout(function () { copyBtn.textContent = 'Copy'; }, 1400);
+          });
+        }
+      });
+    })();
+  </script>
+</body>
+</html>

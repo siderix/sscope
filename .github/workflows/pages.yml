@@ -1,0 +1,70 @@
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Copyright (c) 2026 sScope Contributors
+name: Deploy GitHub Pages
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "docs/assets/*.png"
+      - "docs/pages/**"
+      - ".github/workflows/pages.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+concurrency:
+  group: pages
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+
+      - name: Assemble site
+        run: |
+          mkdir -p _site/assets
+          cp docs/pages/index.html _site/index.html
+          cp docs/assets/*.png _site/assets/
+          if ! python3 -c "import PIL" 2>/dev/null; then
+            sudo apt-get update -qq && sudo apt-get install -y -qq python3-pil
+          fi
+          python3 - <<'PY'
+          import glob, os
+          from PIL import Image
+          tot_png = tot_webp = 0
+          for p in sorted(glob.glob("_site/assets/*.png")):
+              out = p[:-4] + ".webp"
+              Image.open(p).save(out, "WEBP", quality=92, method=6)
+              sz_png = os.path.getsize(p)
+              sz_webp = os.path.getsize(out)
+              tot_png += sz_png
+              tot_webp += sz_webp
+              pct = (1.0 - sz_webp / sz_png) * 100.0 if sz_png else 0.0
+              print(f"  {os.path.basename(p)}: {sz_png/1024:.1f} KB PNG -> {sz_webp/1024:.1f} KB WebP ({pct:.1f}% saved)")
+          tot_pct = (1.0 - tot_webp / tot_png) * 100.0 if tot_png else 0.0
+          print(f"WebP q92 assets assembled: {tot_png/1024:.1f} KB PNG -> {tot_webp/1024:.1f} KB WebP ({tot_pct:.1f}% saved)")
+          PY
+          touch _site/.nojekyll
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
