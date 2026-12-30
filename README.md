@@ -26,7 +26,7 @@
 | **Real-Time Spectrum Analyzer (`sscope_spec_pl`)** | 16K-point real streaming SDF FFT (`8,193` bins, `2.4576 GHz` Nyquist span @ `4.9152 GS/s`), 5 window functions (Hann, Blackman-Harris, Flat-Top, Kaiser, Rectangular), composable per-channel **Live / Max Hold / Min Hold / Average / Frozen Ref** layers (`1,536` display columns), hardware `256×128` 2D **DPX** density histogram, waterfall spectrogram, Nyquist-zone unfolding (`NZ1–NZ4+`), peak markers, SFDR, OBW 99%, and noise floor readouts |
 | **4-Channel Oscilloscope (`sscope_scope_pl`)** | Simultaneous MTS-coherent 4-channel `4.9152 GS/s` capture (`ADC A–D`), 16-sample/beat hardware edge trigger (Rising / Falling / Either / Free; Auto / Normal / Single; programmable holdoff & horizontal position), `512`-column min/max envelope persistence, hardware `512×128` **DPO** phosphor histogram, single-pass hardware measurements (`Vpp`, `Vrms`, frequency, duty cycle), XY Lissajous view, channel math (`CH1±CH2`, `CH1×CH2`), and interactive Δt / ΔV cursors |
 | **2-Port VNA (`sscope_vna_pl` + `vna.py`)** | Hardware stepped-CW CORDIC DDS stimulus and 4-channel coherent I/Q correlator (`a1, b1, a2, b2` at `204.80 MS/s = 4.9152 GS/s / 24`, baseband `0.1–100.35 MHz`), dual hardware TX mute interlock, Touchstone `.s2p` export, and offline 12-term **SOLT** calibration via `scikit-rf` |
-| **1080p60 PL Display Renderer (`sscope_display_pl`, SGL 2D)** | Dedicated `1920 × 1080` RGB565 hardware benchtop display engine built with **SGL 2D** ([`siderix/sgl`](https://github.com/siderix/sgl); `II = 1`, `2 pixels/cycle`, `4.36 ms/frame` = **`229.3 FPS`** ceiling @ `240 MHz`, `0` DSP48E2). Renders incremental `240×68` `8×16` bitmap HUD panels, 4-ch dual-layer traces/envelopes/VNA phase, colormapped `256×128` DPX / `512×128` DPO / `256×256` XY density, an internal **64-row circular waterfall BRAM** (zero ARM scrolling), cursors, markers, and a `16×22` outlined hardware mouse cursor straight to PS `HP2` DDR4 via `axi_datamover` (`0%` ARM pixel rendering) |
+| **1080p60 PL Display Renderer (`sscope_display_pl`, SGL 2D)** | Dedicated `1920 × 1080` RGB565 hardware benchtop display engine built with **SGL 2D** ([`siderix/sgl`](https://github.com/siderix/sgl); `II = 1`, `2 pixels/cycle`, `9.71 ms/frame` = **`103.0 FPS`** @ `240 MHz`, `0` DSP48E2). Renders pixel-exact UI cards, buttons, axes, and **4-bit (16-level) antialiased TrueType typography** (`4` styles in BRAM), 4-ch dual-layer traces/envelopes/VNA phase, colormapped `256×128` DPX / `512×128` DPO / `256×256` XY density, an internal **64-row circular waterfall BRAM** (zero ARM scrolling), cursors, markers, and a `16×22` outlined hardware mouse cursor straight to PS `HP2` DDR4 via `axi_datamover` (`0%` ARM pixel rendering) |
 | **Dual Hardware TX Safety Interlock** | Both RF-DACs (`DAC_A` / `DAC_B`) default to **hard digital zero** at power-on and reset through two independent hardware gates: (1) `ctrl_gpio[31]` (`tx_arm = 0`) forces `sscope_dac_tx_gate` outputs to `0`, and (2) `sscope_vna_pl` requires both `tx_enable == 1` and magic key `0x564E_4154` (`"VNAT"`). All host APIs and web endpoints are receive-only unless `--allow-tx` is explicitly passed on the CLI |
 | **60 Hz DisplayPort Kiosk & Native Web UI** | Zero-copy DRM PRIME CMA double-buffered 1080p60 DisplayPort output driven directly by `sscope_display_pl` on RFSoC 4x2, lightweight pure-Python/NumPy/Pillow RGB565 fallback (`sw/canvas_sw.py`) for host `--demo` and `/frame.png` (zero Rust/C build step), USB mouse/keyboard `evdev` input, and binary `/api/trace` + CSV/NumPy/Touchstone export |
 
@@ -39,9 +39,9 @@ Built with **Vivado 2025.2** for **`xczu48dr-ffvg1517-2-e`** (`sscope_soc_wrappe
 
 | Metric | Signed-Off Result | Target / Gate |
 | :--- | :--- | :--- |
-| **Worst Negative Slack (WNS)** | **`+0.058 ns`** (`0 / 370,515` failing) | `>= 0.000 ns` (`+0.058 ns` @ `240.0 MHz` PL, `+0.082 ns` @ `409.6 MHz` ADC, `+0.784 ns` @ `307.2 MHz` DAC, `+1.527 ns` @ `100.0 MHz` PS) |
-| **Worst Hold Slack (WHS)** | **`+0.006 ns`** (`0 / 369,606` failing) | `>= 0.000 ns` |
-| **Worst Pulse Width Slack (WPWS)** | **`+0.571 ns`** (`0 / 107,102` failing) | `>= 0.000 ns` |
+| **Worst Negative Slack (WNS)** | **`+0.026 ns`** (`0 / 439,031` failing) | `>= 0.000 ns` (`+0.026 ns` @ `240.0 MHz` PL, `+0.070 ns` @ `409.6 MHz` ADC, `+0.338 ns` @ `307.2 MHz` DAC, `+1.547 ns` @ `100.0 MHz` PS) |
+| **Worst Hold Slack (WHS)** | **`+0.010 ns`** (`0 / 438,122` failing) | `>= 0.000 ns` |
+| **Worst Pulse Width Slack (WPWS)** | **`+0.571 ns`** (`0 / 116,210` failing) | `>= 0.000 ns` |
 | **Timing Constraint Completeness** | **`0 / 12`** `check_timing` issues | `0` `no_clock`, `0` `unconstrained_internal_endpoints` |
 | **DRC & Clock / CDC Sign-Off** | **`0` DRC Errors · `0` Unsafe Clock Pairs** | `0` DRC Errors; all user CDCs via `xpm_cdc_single` / async `axis_data_fifo` |
 
@@ -49,12 +49,12 @@ Built with **Vivado 2025.2** for **`xczu48dr-ffvg1517-2-e`** (`sscope_soc_wrappe
 
 | Block | CLB LUTs | CLB Registers (FFs) | BRAM Tiles (`36K / 18K`) | URAM | DSP48E2 |
 | :--- | ---: | ---: | ---: | ---: | ---: |
-| `sscope_spec_pl` (Spectrum + DPX) | `30,496` | `18,174` | `101.5` (`98 / 7`) | `0` | `193` |
-| `sscope_scope_pl` (Scope + DPO) | `9,281` | `3,814` | `16.0` (`16 / 0`) | `0` | `7` |
-| `sscope_vna_pl` (2T2R VNA) | `11,201` | `6,858` | `0.0` (`0 / 0`) | `0` | `18` |
-| `sscope_display_pl` (1080p60 SGL 2D Renderer) | `9,146` | `7,699` | `53.0` (`51 / 4`) | `0` | `0` |
-| Bridge, RFDC, DMAs, DataMover, FIFOs & SmartConnects | `29,680` | `44,133` | `58.0` (`55 / 6`) | `0` | `0` |
-| **Total SoC (`sscope_soc_wrapper`)** | **`89,804` (`21.12%`)** | **`80,678` (`9.49%`)** | **`228.5` (`21.16%`)** | **`0` (`0.00%`)** | **`218` (`5.10%`)** |
+| `sscope_spec_pl` (Spectrum + DPX) | `30,459` | `17,501` | `101.5` (`98 / 7`) | `0` | `193` |
+| `sscope_scope_pl` (Scope + DPO) | `9,250` | `3,809` | `16.0` (`16 / 0`) | `0` | `7` |
+| `sscope_vna_pl` (2T2R VNA) | `11,324` | `6,888` | `0.0` (`0 / 0`) | `0` | `18` |
+| `sscope_display_pl` (1080p60 SGL 2D Renderer) | `31,907` | `8,973` | `24.0` (`22 / 4`) | `0` | `0` |
+| Bridge, RFDC, DMAs, DataMover, FIFOs & SmartConnects | `29,687` | `44,152` | `58.0` (`55 / 6`) | `0` | `0` |
+| **Total SoC (`sscope_soc_wrapper`)** | **`112,627` (`26.48%`)** | **`81,323` (`9.56%`)** | **`199.5` (`18.47%`)** | **`0` (`0.00%`)** | **`218` (`5.10%`)** |
 
 ### Verification Status (Honest Scope)
 
@@ -62,7 +62,7 @@ Built with **Vivado 2025.2** for **`xczu48dr-ffvg1517-2-e`** (`sscope_soc_wrappe
   - `tb_sscope_spec`: `24,582` input beats, `17,440` output words, `errors=0`
   - `tb_sscope_scope`: `18,456` output words, `errors=0`
   - `tb_sscope_vna`: `1,584` DAC beats, `51` I/Q words, `tx_safe=1`, `errors=0`
-  - `tb_sscope_display`: `3` full `1920 × 1080` RGB565 frames (Spectrum+Waterfall+DPX, Scope+Envelope+DPO+Math+Cursors, 2-Port VNA Mag+Phase) + `1` bad-address safety rejection (`54,801` cmd words, `204` DataMover S2MM commands, `1,555,200` 64-bit pixel beats, `0 / 6,220,800` pixel diffs, `1,046,660` cycles = `4.36 ms` @ `240 MHz` = `229.3 FPS`, `errors=0`)
+  - `tb_sscope_display`: `3` full `1920 × 1080` RGB565 frames (Spectrum+Waterfall+DPX, Scope+Envelope+DPO+Math+Cursors, 2-Port VNA Mag+Phase) + `1` bad-address safety rejection (`48,694` cmd words, `204` DataMover S2MM commands, `1,555,200` 64-bit pixel beats, `0 / 6,220,800` pixel diffs, `2,329,481` cycles = `9.71 ms` @ `240 MHz` = `103.0 FPS`, `errors=0`)
   - `tb_sscope_rf_bridge` (3-clock integration): `raw=16384`, `spec=16388`, `scope_adc=516`, `vna_adc=64`, `tx_safe=1`, `errors=0`
 - **Host Software & Encoder Tests:** `45/45` Python unit tests pass (covering PL DSP codecs, `PlDisplayEncoder` HUD diffing & all 4 view modes, mock `disp_dma` / RF DMAs, TX interlocks, DisplayPort HUD/evdev, survey, and 12-term SOLT VNA).
 - **Live Silicon Status:** Panel (a) (`docs/assets/dp_spectrum_wf.png`) is hardware-rendered by `sscope_display_pl` (XSim-verified bit-exact `1920 × 1080`) from a genuine live RFSoC 4x2 receive-only capture (`4.9152 GS/s`, 48 simultaneous 4-channel `65,536`-sample records), alongside earlier live 1080p60 Mini-DisplayPort and browser validation on RFSoC 4x2. The final 4-engine standalone PS-clock-decoupled `sscope_rfsoc4x2.bit` bitstream integrating `sscope_{spec,scope,vna,display}_pl` has completed Vivado 2025.2 post-route sign-off, cycle-exact XSim cosimulation, and mock-DMA driver tests, and awaits final live on-board PL bring-up.
